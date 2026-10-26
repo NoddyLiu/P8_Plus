@@ -480,20 +480,21 @@ class FragmentMain : FragmentBase<FragmentMainBinding>(FragmentMainBinding::infl
     }
 
     /**
-     * 一条扫码完成后的处理
+     * 一条试管架条完成后的处理
      */
     private fun onStripScanCompleted(stripIndex: Int)
     {
         if (stripIndex < 7)
         {
-            // 提示推回并推入下一组
+            // 提示推放到位并推入下一组
             val msg = getString(R.string.info_strip_scan_completed_next, stripIndex + 1, stripIndex + 2)
             mHandlerMain.post {
                 DialogFragment_Info_Prompt.newInstance().setDialogContent(null, msg, getString(R.string.confirm), 0, 0, object : InfoPromptListener
                 {
                     override fun clicked()
                     {
-                        promptPushStrip(stripIndex + 1)
+                        // 确认试管条是否到位，如果没有到位，提示用户重新推入
+
                     }
                 }).show(parentFragmentManager, null)
             }
@@ -505,6 +506,76 @@ class FragmentMain : FragmentBase<FragmentMainBinding>(FragmentMainBinding::infl
                 Toast.makeText(mActivity, getString(R.string.info_all_tube_scan_completed), Toast.LENGTH_LONG).show()
             }
         }
+    }
+
+    /**
+     * 检测试管条是否到位（多次检测）
+     * 如果没有到位，提示用户重新检测到位
+     */
+    private fun actionCheckStripInPlace(stripIndex: Int)
+    {
+        var result = checkStripSensorWithVoting(stripIndex)
+        if(!result)
+        {
+            mHandlerMain.post {
+                DialogFragment_Warn_Prompt.newInstance().setDialogContent(null, getString(R.string.info_strip_not_in_place), getString(R.string.confirm), getString(R.string.cancel), true, false, object : WarnPromptListener
+                {
+                    override fun clickedOk()
+                    {
+                        // 用户确认，即再次检测是否到位
+                        actionCheckStripInPlace(stripIndex)
+                    }
+
+                    override fun clickedCancel()
+                    {
+                        // 用户取消，即默认为到位，不再检测
+                        promptPushStrip(stripIndex + 1)
+                    }
+                }).show(parentFragmentManager, null)
+            }
+        }
+        else
+            promptPushStrip(stripIndex + 1)
+    }
+
+    /**
+     * 试管条到位传感器多次检测：
+     * 逻辑：
+     * 1. 第1次成功就判定通过
+     * 2. 第1次失败后，继续检测直到共5次
+     * 3. 5次检测中累计成功3次即判定通过
+     *
+     * @return true 表示检测成功；false 表示检测失败
+     */
+    private fun checkStripSensorWithVoting(stripIndex: Int): Boolean
+    {
+        var successCount = 0
+        val totalCheckCount = 5
+        val passNeedCount = 3
+
+        for (j in 0 until totalCheckCount)
+        {
+            if (!isProcedureRunning) break
+
+            val result = CmdHelper.checkStripInPlace(stripIndex)
+            if (result)
+            {
+                successCount++
+
+                // 第1次成功直接通过
+                if (j == 0) return true
+
+                // 满足累计成功次数也直接通过
+                if (successCount >= passNeedCount) return true
+            }
+
+            if (j < totalCheckCount - 1)
+            {
+                sleep(20)
+            }
+        }
+
+        return false
     }
     // endregion
 

@@ -456,7 +456,7 @@ object CmdHelper
      * 吸玻片位置(已滴片)
      * @param isAsync 是否异步
      */
-    private fun toCollectSuckPos(index:Int,isAsync: Boolean)
+    private fun toCollectSuckPos(index: Int, isAsync: Boolean)
     {
         manualPause()
         val originX = paramPosSlide.slides[index].x
@@ -480,7 +480,7 @@ object CmdHelper
      * @param slideIndex 玻片位置0~63
      * @param isAsync 是否异步
      */
-    private fun toCollectReleasePos(trayIndex:Int, slideIndex: Int, isAsync: Boolean)
+    private fun toCollectReleasePos(trayIndex: Int, slideIndex: Int, isAsync: Boolean)
     {
         manualPause()
 
@@ -1089,16 +1089,34 @@ object CmdHelper
     }
 
     /**
+     * 检测试管条传感器到位
+     * @return 是否到位
+     */
+    fun checkStripInPlace(stripIndex: Int): Boolean
+    {
+        mDataCommunication.isStripInPlace = false
+        var result = false
+        var cmd = ""
+
+        if (stripIndex < 4) cmd = "AA${stripIndex + 1}"
+        else cmd = "OA${stripIndex - 3}"
+
+        doCmd(cmd, false)
+        result = mDataCommunication.isStripInPlace
+
+        LogHelper.info(mContext.getString(R.string.strip_in_place_check) + "${cmd}：" + result)
+        return result
+    }
+
+    /**
      * 蜂鸣器指令
      * @param isOpen 是否打开蜂鸣器
      * @param isAsync 是否异步
      */
-    private fun ab(isOpen:Boolean,isAsync: Boolean): Boolean
+    private fun ab(isOpen: Boolean, isAsync: Boolean): Boolean
     {
-        if(isOpen)
-            return doCmd("ab 1",isAsync)
-        else
-            return doCmd("ab 0",isAsync)
+        if (isOpen) return doCmd("ab 1", isAsync)
+        else return doCmd("ab 0", isAsync)
     }
 
     /**
@@ -1259,7 +1277,8 @@ object CmdHelper
 
         val volume = length.roundToInt()
         runPipette(isAsync) {
-            when {
+            when
+            {
                 volume > 0 -> PipetteCompat.driver.aspirate(volume)
                 volume < 0 -> PipetteCompat.driver.dispense(-volume)
                 else -> PipetteCompat.driver.dispense(0)
@@ -1302,7 +1321,8 @@ object CmdHelper
 //        doCmd("NS$pStep", isAsync)
 
         runPipette(isAsync) {
-            when {
+            when
+            {
                 volume > 0 -> PipetteCompat.driver.aspirate(volume)
                 volume < 0 -> PipetteCompat.driver.dispense(volume)
                 else -> Unit

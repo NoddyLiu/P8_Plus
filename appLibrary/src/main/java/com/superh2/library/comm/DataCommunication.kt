@@ -18,6 +18,7 @@ import java.io.OutputStream
 import java.io.UnsupportedEncodingException
 import java.net.*
 import java.util.ArrayList
+import kotlin.collections.get
 
 
 /** 通信类
@@ -72,13 +73,11 @@ class DataCommunication(private val mContext: Context, private val mIsTcp: Boole
 //    var tempSteam = 0 // 蒸汽温度
     var tempEnvironment = 0 // 环境温度
     var humRelative = 0 // 相对湿度
-
     /**
      * 枪头检测传感器
      */
     // 枪头是否存在
     var tipExist = false
-
     /**
      * 喷雾加液液位已满
      * 置true为两种情况：
@@ -86,6 +85,8 @@ class DataCommunication(private val mContext: Context, private val mIsTcp: Boole
      * 2、加液走完所有步数，但未到液位传感器报警（即原来的逻辑）
      */
     var isSprayWaterAddDone = false
+    // 试管条是否到位
+    var isStripInPlace: Boolean = false
 
 
     /**
@@ -746,6 +747,11 @@ class DataCommunication(private val mContext: Context, private val mIsTcp: Boole
                             {
                                 isSprayWaterAddDone = true
                                 Log.i(TAG, "喷雾加液完成---${isSprayWaterAddDone}")
+                            }
+                            // 试管条到位检测
+                            if ((device.canAddr == 99 || device.canAddr == 50) && device.LastReceiveData2[6].toChar() == 'A')
+                            {
+                                isStripInPlace = device.LastReceiveData2[7].toChar() == '1'
                             }
                         }
                     }
