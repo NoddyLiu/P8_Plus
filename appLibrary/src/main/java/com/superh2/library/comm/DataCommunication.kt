@@ -69,7 +69,7 @@ class DataCommunication(private val mContext: Context, private val mIsTcp: Boole
 
     // 供前端使用
     var isTubePutOk: Boolean = false // 试管是否摆放好
-//    var tempBase = 0 // 底板温度
+    //    var tempBase = 0 // 底板温度
 //    var tempSteam = 0 // 蒸汽温度
     var tempEnvironment = 0 // 环境温度
     var humRelative = 0 // 相对湿度
@@ -87,6 +87,8 @@ class DataCommunication(private val mContext: Context, private val mIsTcp: Boole
     var isSprayWaterAddDone = false
     // 试管条是否到位
     var isStripInPlace: Boolean = false
+    // 玻片是否吸取到位
+    var isSlideSucked: Boolean = false
 
 
     /**
@@ -240,8 +242,7 @@ class DataCommunication(private val mContext: Context, private val mIsTcp: Boole
     fun doCmd(cText: String?, timeOutMS: Int, callback: ICommandResultCallback?): Boolean
     {
         // 预防指令间发送过于频繁，造成指令返回应答异常
-        if (System.currentTimeMillis() - lastCmdSendTimeMillis < 50)
-            Thread.sleep(50)
+        if (System.currentTimeMillis() - lastCmdSendTimeMillis < 50) Thread.sleep(50)
 
         val cmdText: String?
         try
@@ -282,11 +283,13 @@ class DataCommunication(private val mContext: Context, private val mIsTcp: Boole
                     callback?.fail(TimeOutException())
                     return false
                 }
+
                 ECommandResult.NoResponse -> // 指令执行没有响应
                 {
                     callback?.fail(NoResponseException())
                     return false
                 }
+
                 else ->// 指令执行成功
                 {
                     callback?.success()
@@ -306,8 +309,7 @@ class DataCommunication(private val mContext: Context, private val mIsTcp: Boole
     fun doCmdAsync(cText: String, timeOutMS: Int, callback: ICommandResultCallback?)
     {
         // 预防指令间发送过于频繁，造成指令返回应答异常
-        if (System.currentTimeMillis() - lastCmdSendTimeMillis < 50)
-            Thread.sleep(50)
+        if (System.currentTimeMillis() - lastCmdSendTimeMillis < 50) Thread.sleep(50)
 
         val cmdText: String?
         try
@@ -341,10 +343,12 @@ class DataCommunication(private val mContext: Context, private val mIsTcp: Boole
                         {
                             callback?.fail(TimeOutException())
                         }
+
                         ECommandResult.NoResponse -> // 指令执行没有响应
                         {
                             callback?.fail(NoResponseException())
                         }
+
                         else ->// 指令执行成功
                         {
                             callback?.success()
@@ -400,8 +404,7 @@ class DataCommunication(private val mContext: Context, private val mIsTcp: Boole
         {
             try
             {
-                if (oneCmd == "")
-                    continue
+                if (oneCmd == "") continue
                 Thread.sleep(5)
                 byteMessage = getSendData(oneCmd.trim { it <= ' ' }.toUpperCase())
             }
@@ -438,7 +441,7 @@ class DataCommunication(private val mContext: Context, private val mIsTcp: Boole
             }
             catch (e: IOException)
             {
-                Log.d(TAG, "执行结果：发送失败！ 地址: "+device.canAddr)
+                Log.d(TAG, "执行结果：发送失败！ 地址: " + device.canAddr)
                 e.printStackTrace()
                 return ECommandResult.SendFail
             }
@@ -458,8 +461,7 @@ class DataCommunication(private val mContext: Context, private val mIsTcp: Boole
                 while (System.currentTimeMillis() - lastTick < 1000)
                 {
                     Thread.sleep(10)
-                    if (isStop)
-                        return ECommandResult.HaltExec
+                    if (isStop) return ECommandResult.HaltExec
                     if (isDeviceAnswer(device))
                     {
                         isAns = true
@@ -469,7 +471,7 @@ class DataCommunication(private val mContext: Context, private val mIsTcp: Boole
 
                 if (!isAns)
                 {
-                    Log.d(TAG, "执行结果：发送失败！ 原因: " + device.canAddr+" 设备没有回应")
+                    Log.d(TAG, "执行结果：发送失败！ 原因: " + device.canAddr + " 设备没有回应")
                     isStop = true
                     return ECommandResult.NoResponse
                 }
@@ -487,8 +489,7 @@ class DataCommunication(private val mContext: Context, private val mIsTcp: Boole
         var isOk = false
         while (System.currentTimeMillis() - lastTick < timeOutMS + cmdList.size * 10000)
         {
-            if (isStop)
-                return ECommandResult.HaltExec
+            if (isStop) return ECommandResult.HaltExec
 
             try
             {
@@ -508,13 +509,13 @@ class DataCommunication(private val mContext: Context, private val mIsTcp: Boole
 
         if (!isOk)
         {
-            Log.d(TAG, "执行结果：指令执行超时！地址：" +device!!.canAddr)
+            Log.d(TAG, "执行结果：指令执行超时！地址：" + device!!.canAddr)
             isStop = true
             return ECommandResult.TimeOut
         }
         else
         {
-            Log.d(TAG, "执行结果：指令执行成功！地址：" +device!!.canAddr)
+            Log.d(TAG, "执行结果：指令执行成功！地址：" + device!!.canAddr)
         }
         return ECommandResult.OK
     }
@@ -569,8 +570,7 @@ class DataCommunication(private val mContext: Context, private val mIsTcp: Boole
         }
 
         var fcount = onecmd.length / 8
-        if (onecmd.length != fcount * 8)
-            fcount++
+        if (onecmd.length != fcount * 8) fcount++
 
         val buff = ByteArray(13 * fcount)
         val byteP = onecmd.toByteArray(charset("UTF-8"))
@@ -581,13 +581,10 @@ class DataCommunication(private val mContext: Context, private val mIsTcp: Boole
         {
             if (findex == fcount - 1)
             {
-                if (onecmd.length == fcount * 8)
-                    buff[findex * 13 + 0] = (0x80 + 8).toByte()
-                else
-                    buff[findex * 13 + 0] = (0x80 + onecmd.length % 8).toByte()
+                if (onecmd.length == fcount * 8) buff[findex * 13 + 0] = (0x80 + 8).toByte()
+                else buff[findex * 13 + 0] = (0x80 + onecmd.length % 8).toByte()
             }
-            else
-                buff[findex * 13 + 0] = (0x80 + 8).toByte()
+            else buff[findex * 13 + 0] = (0x80 + 8).toByte()
 
             buff[findex * 13 + 1] = 0
             var device: Device? = null
@@ -621,8 +618,7 @@ class DataCommunication(private val mContext: Context, private val mIsTcp: Boole
                 cIndex++
             }
 
-            if (findex == 0)
-                System.arraycopy(buff, 0, device!!.LastSendData, 0, 13) //每次发送记录第一个Can帧
+            if (findex == 0) System.arraycopy(buff, 0, device!!.LastSendData, 0, 13) //每次发送记录第一个Can帧
         }
 
         return buff
@@ -634,8 +630,7 @@ class DataCommunication(private val mContext: Context, private val mIsTcp: Boole
         {
             for (device in deviceList)
             {
-                if (device.name == name)
-                    return device.canAddr
+                if (device.name == name) return device.canAddr
             }
         }
         catch (ex: Exception)
@@ -703,8 +698,7 @@ class DataCommunication(private val mContext: Context, private val mIsTcp: Boole
 
                         device!!.lastReceiveTime = System.currentTimeMillis()
 
-                        if (socketRecBuffer[findex * 13 + 5].toInt() == 0)
-                            System.arraycopy(socketRecBuffer, findex * 13, device.LastReceiveData1, 0, 13)
+                        if (socketRecBuffer[findex * 13 + 5].toInt() == 0) System.arraycopy(socketRecBuffer, findex * 13, device.LastReceiveData1, 0, 13)
                         else
                         {
                             System.arraycopy(socketRecBuffer, findex * 13, device.LastReceiveData2, 0, 13)
@@ -736,20 +730,25 @@ class DataCommunication(private val mContext: Context, private val mIsTcp: Boole
                             // 枪头是否存在
                             else if (device.LastCmdText == "AA2" && device.LastReceiveData2[5].toInt().toChar() == 'A' && device.LastReceiveData2[6].toInt().toChar() == 'A')
                             {
-                                Log.i(TAG, "枪头状态返回：${device.LastReceiveData2.joinToString("，") { it.toInt().toChar().toString()}}")
+                                Log.i(TAG, "枪头状态返回：${device.LastReceiveData2.joinToString("，") { it.toInt().toChar().toString() }}")
 
                                 tipExist = device.LastReceiveData2[7].toInt().toChar() == '1'
 
                                 Log.i(TAG, "枪头状态---是否存在${device.LastCmdText}：${tipExist}")
                             }
                             // 喷雾加液完成
-                            else if ((device.LastReceiveData2[5].toChar() == '-'  && device.LastReceiveData2[6].toChar() == '1') || device.LastReceiveData2[6].toChar() == 'S')
+                            else if ((device.LastReceiveData2[5].toChar() == '-' && device.LastReceiveData2[6].toChar() == '1') || device.LastReceiveData2[6].toChar() == 'S')
                             {
                                 isSprayWaterAddDone = true
                                 Log.i(TAG, "喷雾加液完成---${isSprayWaterAddDone}")
                             }
-                            // 试管条到位检测
-                            if ((device.canAddr == 99 || device.canAddr == 50) && device.LastReceiveData2[6].toChar() == 'A')
+                            // 玻片吸取到位检测(AA5)
+                            else if (device.LastCmdText == "AA5" && device.canAddr == 99 && device.LastReceiveData2[6].toChar() == 'A')
+                            {
+                                isSlideSucked = device.LastReceiveData2[7].toChar() == '1'
+                            }
+                            // 试管条到位检测(AA1~4 和 AO1~4)
+                            else if ((device.canAddr == 99 || device.canAddr == 50) && device.LastReceiveData2[6].toChar() == 'A')
                             {
                                 isStripInPlace = device.LastReceiveData2[7].toChar() == '1'
                             }
@@ -792,8 +791,7 @@ class DataCommunication(private val mContext: Context, private val mIsTcp: Boole
         {
             if (device != null && isActionCmd(device.LastCmdText))
             {
-                if (!isDeviceFinishAnswer(device))
-                    return false
+                if (!isDeviceFinishAnswer(device)) return false
             }
         }
         return true
@@ -812,8 +810,7 @@ class DataCommunication(private val mContext: Context, private val mIsTcp: Boole
      */
     private fun isActionCmd(oneCmd: String): Boolean
     {
-        if (oneCmd.trim { it <= ' ' }.substring(0, 1).toUpperCase() == "F")
-            return false
+        if (oneCmd.trim { it <= ' ' }.substring(0, 1).toUpperCase() == "F") return false
 
         val tmp = oneCmd.trim { it <= ' ' }.substring(1, 2).toUpperCase()
         return tmp == "I" || tmp == "S" || tmp == "A" || tmp == "O" || tmp == "V" || oneCmd.toLowerCase().startsWith("a") || oneCmd.toLowerCase().startsWith("pp") || oneCmd.toLowerCase().startsWith("po")

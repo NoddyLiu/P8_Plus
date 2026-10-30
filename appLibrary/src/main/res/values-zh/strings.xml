@@ -252,6 +252,7 @@
     <string name="invalid_volume">无效的 %1$s</string>
     <string name="stir">吹打</string>
     <string name="strip_in_place_check">试管条传感器到位检测</string>
+    <string name="slide_suck_check">玻片吸取传感器到位检测</string>
 
     <string name="prompt">提示</string>
     <!--问题-->

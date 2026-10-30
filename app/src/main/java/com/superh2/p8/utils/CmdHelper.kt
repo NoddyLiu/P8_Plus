@@ -408,7 +408,7 @@ object CmdHelper
         manualPause()
         ws(-5.0, isAsync)
 
-        sleep(300)
+        sleep(100)
     }
 
     /**
@@ -542,7 +542,7 @@ object CmdHelper
         manualPause()
         ws(-5.0, isAsync)
 
-        sleep(300)
+        sleep(100)
     }
 
     /**
@@ -1105,6 +1105,20 @@ object CmdHelper
         result = mDataCommunication.isStripInPlace
 
         LogHelper.info(mContext.getString(R.string.strip_in_place_check) + "${cmd}：" + result)
+        return result
+    }
+
+    /**
+     * 检测玻片吸取传感器到位
+     * @return 是否到位
+     */
+    fun checkSlideSuck(): Boolean
+    {
+        mDataCommunication.isSlideSucked = false
+        val cmd = "AA5"
+        doCmd(cmd, false)
+        val result = mDataCommunication.isSlideSucked
+        LogHelper.info(mContext.getString(R.string.slide_suck_check) + "${cmd}：" + result)
         return result
     }
 

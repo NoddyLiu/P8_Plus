@@ -494,7 +494,7 @@ class FragmentMain : FragmentBase<FragmentMainBinding>(FragmentMainBinding::infl
                     override fun clicked()
                     {
                         // 确认试管条是否到位，如果没有到位，提示用户重新推入
-
+                        actionCheckStripInPlace(stripIndex)
                     }
                 }).show(parentFragmentManager, null)
             }
@@ -514,8 +514,10 @@ class FragmentMain : FragmentBase<FragmentMainBinding>(FragmentMainBinding::infl
      */
     private fun actionCheckStripInPlace(stripIndex: Int)
     {
-        var result = checkStripSensorWithVoting(stripIndex)
-        if(!result)
+        var result = checkSensorWithVoting(checkAction = {
+            CmdHelper.checkStripInPlace(stripIndex)
+        })
+        if (!result)
         {
             mHandlerMain.post {
                 DialogFragment_Warn_Prompt.newInstance().setDialogContent(null, getString(R.string.info_strip_not_in_place), getString(R.string.confirm), getString(R.string.cancel), true, false, object : WarnPromptListener
@@ -534,36 +536,39 @@ class FragmentMain : FragmentBase<FragmentMainBinding>(FragmentMainBinding::infl
                 }).show(parentFragmentManager, null)
             }
         }
-        else
-            promptPushStrip(stripIndex + 1)
+        else promptPushStrip(stripIndex + 1)
     }
+    // endregion
 
     /**
-     * 试管条到位传感器多次检测：
+     * 传感器多次检测（通用）：
      * 逻辑：
-     * 1. 第1次成功就判定通过
-     * 2. 第1次失败后，继续检测直到共5次
-     * 3. 5次检测中累计成功3次即判定通过
+     * 1. 第1次成功就判定通过（passOnFirstSuccess = true 时）
+     * 2. 第1次失败后，继续检测直到共 totalCheckCount 次
+     * 3. 检测中累计成功 passNeedCount 次即判定通过
      *
+     * @param checkAction 检测动作，每轮循环调用一次，返回本次检测是否成功
+     * @param totalCheckCount 最大检测次数
+     * @param passNeedCount 通过所需的累计成功次数
+     * @param passOnFirstSuccess 第1次成功是否直接通过
+     * @param intervalMs 两次检测之间的间隔（毫秒）
      * @return true 表示检测成功；false 表示检测失败
      */
-    private fun checkStripSensorWithVoting(stripIndex: Int): Boolean
+    private fun checkSensorWithVoting(checkAction: () -> Boolean, totalCheckCount: Int = 5, passNeedCount: Int = 3, passOnFirstSuccess: Boolean = true, intervalMs: Long = 20): Boolean
     {
         var successCount = 0
-        val totalCheckCount = 5
-        val passNeedCount = 3
 
         for (j in 0 until totalCheckCount)
         {
             if (!isProcedureRunning) break
 
-            val result = CmdHelper.checkStripInPlace(stripIndex)
+            val result = checkAction()
             if (result)
             {
                 successCount++
 
                 // 第1次成功直接通过
-                if (j == 0) return true
+                if (passOnFirstSuccess && j == 0) return true
 
                 // 满足累计成功次数也直接通过
                 if (successCount >= passNeedCount) return true
@@ -571,13 +576,12 @@ class FragmentMain : FragmentBase<FragmentMainBinding>(FragmentMainBinding::infl
 
             if (j < totalCheckCount - 1)
             {
-                sleep(20)
+                sleep(intervalMs)
             }
         }
 
         return false
     }
-    // endregion
 
     /**
      * 刷新温湿度
@@ -1526,14 +1530,7 @@ class FragmentMain : FragmentBase<FragmentMainBinding>(FragmentMainBinding::infl
                 // 吸取玻片到盘面
                 if (selectedMethodParams.slideAutomatic == EOnOff.On)
                 {
-                    var slideQuantity = selectedMethodParams.slideQuantity
-                    for (index in 0 until slideQuantity)
-                    {
-                        // 吸玻片
-                        CmdHelper.slideSuck(slideQuantity - index, false)
-                        // 放玻片
-                        CmdHelper.slideRelease(index, false)
-                    }
+                    actionPutSlide()
                 }
 
                 // 扫码前关闭照明
@@ -2812,6 +2809,83 @@ class FragmentMain : FragmentBase<FragmentMainBinding>(FragmentMainBinding::infl
     }
 
     /**
+     * 检测玻片是否吸取成功
+     * 吸取失败时，弹出提示框询问是否重新吸取，直到吸取成功或用户点击终止
+     * @param suckAction 吸玻片动作
+     * @return true：吸取成功；false：用户点击终止（本次吸取未成功）
+     */
+    private fun actionCheckSuckSlide(suckAction: () -> Unit): Boolean
+    {
+        while (true)
+        {
+            CmdHelper.manualPause()
+
+            // 吸玻片
+            suckAction()
+
+            // 检测是否吸取成功（多次检测投票）
+            val isSucked = checkSensorWithVoting(checkAction = { CmdHelper.checkSlideSuck() })
+            if (isSucked) return true
+
+            LogHelper.info("玻片吸取失败，提示用户是否重新吸取")
+
+            // 是否重新吸取
+            var isRetry = false
+
+            mHandlerMain.post {
+                DialogFragment_Warn_Prompt.newInstance().setDialogContent(null, getString(R.string.info_slide_suck_failed), getString(R.string.confirm), getString(R.string.cancel), true, false, object : WarnPromptListener
+                {
+                    // 重新吸取
+                    override fun clickedOk()
+                    {
+                        isRetry = true
+                        ViewUtils.continueRunningDialog()
+                    }
+
+                    // 终止
+                    override fun clickedCancel()
+                    {
+                        ViewUtils.closeRunningDialog()
+                    }
+                }).show(parentFragmentManager, null)
+            }
+
+            // 暂停当前线程，等待用户在弹窗中选择
+            ViewUtils.pauseRunningDialog()
+            CmdHelper.manualPause()
+
+            // 用户点击终止
+            //   此处的抛出是兜底，防止 isManualStop 未置位时卡死）
+            if (!isRetry)
+            {
+                throw ManualStopException()
+            }
+        }
+    }
+
+    /**
+     * 放玻片动作（从玻片架吸取到托盘）
+     */
+    private fun actionPutSlide()
+    {
+        var slideQuantity = selectedMethodParams.slideQuantity
+        for (index in 0 until slideQuantity)
+        {
+            // 吸玻片
+            CmdHelper.slideSuck(slideQuantity - index, false)
+
+            // 吸玻片（吸取失败时提示并重新吸取，直到吸取成功或用户终止）
+            val isSucked = actionCheckSuckSlide(suckAction = {
+                CmdHelper.slideSuck(slideQuantity - index, false)
+            })
+            if (!isSucked) return
+
+            // 放玻片
+            CmdHelper.slideRelease(index, false)
+        }
+    }
+
+    /**
      * 收集玻片动作（1个托盘对应1个收集架，共64片）
      * @param trayIndex 当前是第几个托盘（0:收集架1，1:收集架2）
      */
@@ -2829,8 +2903,12 @@ class FragmentMain : FragmentBase<FragmentMainBinding>(FragmentMainBinding::infl
 
             CmdHelper.manualPause()
 
-            // 吸玻片
-            CmdHelper.collectSuck(i, false)
+            // 吸玻片（吸取失败时提示并重新吸取，直到吸取成功或用户终止）
+            val isSucked = actionCheckSuckSlide(suckAction = {
+                CmdHelper.collectSuck(i, false)
+            })
+            if (!isSucked) return
+
             // 放玻片
             CmdHelper.collectRelease(trayIndex, i, false)
         }
