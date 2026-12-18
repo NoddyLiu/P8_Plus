@@ -323,4 +323,5 @@
     <string name="info_all_tube_scan_completed">All tube scans completed!</string>
     <string name="info_input_tube_barcode_title">Tube %1$d</string>
     <string name="info_strip_not_in_place">Strip Not In Place</string>
+    <string name="info_slide_suck_failed">Slide sucking failed, suck again?</string>
 </resources>
