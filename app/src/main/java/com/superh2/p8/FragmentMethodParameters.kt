@@ -1,6 +1,7 @@
 package com.superh2.p8
 
 
+import android.os.Bundle
 import android.view.View
 import com.superh2.library.myEnum.EAngle
 import com.superh2.library.myEnum.EOnOff
@@ -20,13 +21,33 @@ import com.superh2.p8.dialogs.DialogFragment_Params_Setting_Number
  */
 class FragmentMethodParameters : FragmentBase<FragmentMethodParametersBinding>(FragmentMethodParametersBinding::inflate), View.OnClickListener
 {
+    // 本界面正在编辑的参数组索引
+    private var groupIndex = 0
+
     companion object
     {
-        fun newInstance() = FragmentMethodParameters()
+        // 参数组索引
+        private const val ARG_GROUP_INDEX = "arg_group_index"
+        fun newInstance(groupIndex: Int): FragmentMethodParameters
+        {
+            val fragment = FragmentMethodParameters()
+            val args = Bundle()
+            args.putInt(ARG_GROUP_INDEX, groupIndex)
+            fragment.arguments = args
+            return fragment
+        }
     }
 
     override fun initWidget()
     {
+        // 锁定本界面编辑的参数组
+        // （Fragment切换是异步commit，用arguments锁定，避免被其它组的静态变量串台）
+        groupIndex = arguments?.getInt(ARG_GROUP_INDEX, 0) ?: 0
+        if (groupIndex in paramMethodParamsGroup.methodParamsGroup.indices)
+        {
+            selectedMethodParams = paramMethodParamsGroup.methodParamsGroup[groupIndex]
+        }
+
         binding.rgSpreadingMode.setOnCheckedChangeListener { group, checkedId ->
             when (checkedId)
             {
@@ -167,7 +188,7 @@ class FragmentMethodParameters : FragmentBase<FragmentMethodParametersBinding>(F
     {
         when (v.id)
         {
-            R.id.btn_next -> this.replaceFragment(R.id.framelayout_method_parameters_container, FragmentMethodParametersMore.newInstance(), "FragmentMethodParametersMore")
+            R.id.btn_next -> this.replaceFragment(R.id.framelayout_method_parameters_container, FragmentMethodParametersMore.newInstance(groupIndex), "FragmentMethodParametersMore")
             R.id.btn_slide_quantity -> // 玻片数量
             {
                 DialogFragment_Params_Setting_Number.newInstance().setDialogParams(getString(R.string.method_params_slide_quantity), 2, selectedMethodParams.slideQuantity, 1, 64, object : ParamsNumSetListener

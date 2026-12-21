@@ -33,14 +33,20 @@ object JsonParamHelper
         try
         {
             val json = FileUtils.getJsonFromSD(ConstantsUtils.FOLDER_MAINTENANCE, ConstantsUtils.FILE_METHOD_PARAMS_GROUP)
-            if (json != null && json != "") paramMethodParamsGroup = JSON.parseObject<MethodParamsGroup>(json, object : TypeReference<MethodParamsGroup>()
-            {}.type)
+            if (json != null && json != "")
+            {
+                paramMethodParamsGroup = JSON.parseObject<MethodParamsGroup>(json, object : TypeReference<MethodParamsGroup>()
+                {}.type)
+
+                // 旧版本默认组名（"Group 1"~"Group 20"）迁移为新默认组名（"A"~"T"）
+                migrateMethodParamsGroupName()
+            }
             else
             {
-                for (i in 1..20)
+                for (i in 0 until 20)
                 {
                     var mp = MethodParams()
-                    mp.groupName = "Group " + i.toString()
+                    mp.groupName = MethodParamsGroup.defaultGroupName(i)
                     paramMethodParamsGroup.methodParamsGroup.add(mp)
                 }
                 FileUtils.saveMethodParametersGroup(paramMethodParamsGroup, false)
@@ -49,6 +55,28 @@ object JsonParamHelper
         catch (ex: Exception)
         {
             Log.i("loadMethodParamsGroup", ex.message)
+        }
+    }
+
+    /**
+     * 迁移旧版本参数组默认名称
+     * 旧默认名："Group 1" ~ "Group 20"；新默认名："A" ~ "T"
+     * 用户手动改过名的组（名称不等于旧默认名）保持不变
+     */
+    private fun migrateMethodParamsGroupName()
+    {
+        var isChanged = false
+        paramMethodParamsGroup.methodParamsGroup.forEachIndexed { index, mp ->
+            val oldDefaultName = "Group " + (index + 1)
+            if (mp.groupName == oldDefaultName)
+            {
+                mp.groupName = MethodParamsGroup.defaultGroupName(index)
+                isChanged = true
+            }
+        }
+        if (isChanged)
+        {
+            FileUtils.saveMethodParametersGroup(paramMethodParamsGroup, true)
         }
     }
 

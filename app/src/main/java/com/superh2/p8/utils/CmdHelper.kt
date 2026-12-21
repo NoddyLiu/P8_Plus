@@ -495,7 +495,8 @@ object CmdHelper
         // 计算该格子在收集架中的绝对坐标：托盘行对应X轴步长，托盘列对应Z轴步长
         val targetX = startX + (trayRow * paramPosCollect.stepX)
 
-        xaya(targetX, targetY, isAsync)
+        xa(targetX, isAsync)
+        ya(targetY, isAsync)
     }
 
     /**
@@ -538,6 +539,9 @@ object CmdHelper
         manualPause()
         doCmd("AO11", isAsync)
 
+        // 稳定2s
+        sleep(2000)
+
         // 先提高5mm
         manualPause()
         ws(-5.0, isAsync)
@@ -566,7 +570,10 @@ object CmdHelper
         // Y轴向前伸入
         manualPause()
         val finalY = paramPosCollect.insertYDist * -1 // 负数表示向前伸入
+        // y伸入速度
+        insertYSpeed(isAsync)
         ys(finalY, isAsync)
+        ResetYAndWSpeed()
 
         // Z轴微降放置玻片
         manualPause()
@@ -580,13 +587,27 @@ object CmdHelper
         // 停稳玻片
         sleep(1000)
 
+        wa(0.0, isAsync)
+
         // Y轴退回原位，Z轴抬起安全高度准备下一次循环
         manualPause()
         ys(finalY * -1, isAsync)
         manualPause()
         wa(paramPosSlide.walkingHeight, isAsync)
     }
-    // endregion 吸玻片(未滴片)
+
+    /**
+     * 收集架y伸入速度
+     * @param isAsync 是否异步
+     */
+    fun insertYSpeed(isAsync: Boolean)
+    {
+        val yInitSpeed = paramPosCollect.insertYInitSpeed
+        val yTargetSpeed = paramPosCollect.insertYTargetSpeed
+        val yAcceleratedSpeed = paramPosCollect.insertYAcceleratedSpeed
+        doCmd("YF $yInitSpeed $yTargetSpeed $yAcceleratedSpeed", isAsync)
+    }
+    // endregion
 
 
     /**

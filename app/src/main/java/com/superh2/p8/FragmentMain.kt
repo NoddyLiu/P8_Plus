@@ -104,6 +104,9 @@ class FragmentMain : FragmentBase<FragmentMainBinding>(FragmentMainBinding::infl
     // 64个玻片
     var listSlide64 = ArrayList<SlideView>(64)
 
+    // "程序完成"提示框（运行结束后弹出，点击确认后关闭蜂鸣器）
+    private var mProgramCompletedDialog: DialogFragment_Info_Prompt? = null
+
     companion object
     {
         fun newInstance() = FragmentMain()
@@ -893,7 +896,13 @@ class FragmentMain : FragmentBase<FragmentMainBinding>(FragmentMainBinding::infl
      */
     private fun refreshSelectedParamsGroup()
     {
-        selectedMethodParams = paramMethodParamsGroup.methodParamsGroup[paramMethodParamsGroup.selectedGroupIndex]
+        if (paramMethodParamsGroup.methodParamsGroup.isEmpty()) return
+
+        // 防止索引越界
+        val currentIndex = paramMethodParamsGroup.selectedGroupIndex.coerceIn(0, paramMethodParamsGroup.methodParamsGroup.size - 1)
+        paramMethodParamsGroup.selectedGroupIndex = currentIndex
+
+        selectedMethodParams = paramMethodParamsGroup.methodParamsGroup[currentIndex]
         mActivity?.findViewById<TextView>(R.id.tv_selected_params_group)?.text = selectedMethodParams.groupName
 
         showHumitureSet()
@@ -1362,6 +1371,15 @@ class FragmentMain : FragmentBase<FragmentMainBinding>(FragmentMainBinding::infl
      */
     private fun runProcedure(startSlideIndex: Int, tubeIndex: Int, isInterrupted: Boolean)
     {
+        // 关掉上一次运行遗留的蜂鸣器
+        CmdHelper.stopBuzzer()
+        // 关闭上一次运行遗留的"程序完成"提示框
+        if (mProgramCompletedDialog?.isShow == true)
+        {
+            mProgramCompletedDialog?.dismissDialog()
+            mProgramCompletedDialog = null
+        }
+
         mHandlerMain.post(rnShowWaitDialog)
         mHandlerRunTh.post(createRnDoWork(startSlideIndex, tubeIndex, isInterrupted))
 
@@ -1432,6 +1450,22 @@ class FragmentMain : FragmentBase<FragmentMainBinding>(FragmentMainBinding::infl
 
                 isProcedureRunning = false
 
+                // 运行完成，蜂鸣器提醒操作员
+                CmdHelper.startBuzzer()
+                // 弹出"程序完成"提示框，点击确认后关闭弹窗并停止蜂鸣器
+                mHandlerMain.post {
+                    mProgramCompletedDialog = DialogFragment_Info_Prompt.newInstance().setDialogContent(null, getString(R.string.info_program_completed), getString(R.string.confirm), 0, 0, object : InfoPromptListener
+                    {
+                        override fun clicked()
+                        {
+                            // 关闭蜂鸣器
+                            CmdHelper.stopBuzzer()
+                            mProgramCompletedDialog = null
+                        }
+                    })
+                    mProgramCompletedDialog?.show(parentFragmentManager, null)
+                }
+
                 // 程序正常或者手动结束，标记程序为正常完成
                 DBHelper.markRunCompleted(false)
             }
@@ -1477,6 +1511,9 @@ class FragmentMain : FragmentBase<FragmentMainBinding>(FragmentMainBinding::infl
             {
                 e.printStackTrace()
                 showWarningDialogAutoPause(getString(R.string.info_init_failed_click_stop_to_main_ui), false)
+
+                // 异常中断，蜂鸣器提醒
+                CmdHelper.startBuzzer()
 
                 // 程序正常或者手动结束，标记程序为正常完成
                 DBHelper.markRunCompleted(false)

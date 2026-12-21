@@ -12,7 +12,7 @@ import com.superh2.library.myEnum.ESpreadingMode
 class MethodParams
 {
     // 组名
-    var groupName = "Group 1"
+    var groupName = "A"
 
     // 滴片模式
     var spreadingMode = ESpreadingMode.Dry

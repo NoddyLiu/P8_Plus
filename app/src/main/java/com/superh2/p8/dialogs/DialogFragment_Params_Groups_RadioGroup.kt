@@ -47,10 +47,12 @@ class DialogFragment_Params_Groups_RadioGroup : DialogFragment()
         for (i in 0 until paramMethodParamsGroup.methodParamsGroup.size)
         {
             var radioButton = RadioButton(context)
+            // 必须设置唯一id，否则无法预选中、也无法取到选中项
+            radioButton.id = View.generateViewId()
             var layoutParams = RadioGroup.LayoutParams(RadioGroup.LayoutParams.WRAP_CONTENT, RadioGroup.LayoutParams.WRAP_CONTENT)
             layoutParams.setMargins(5, 5, 5, 5)
             radioButton.layoutParams = layoutParams
-            radioButton.text = (i + 1).toString() + "." + paramMethodParamsGroup.methodParamsGroup[i].groupName
+            radioButton.text = paramMethodParamsGroup.methodParamsGroup[i].groupName
             radioButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, resources.getDimension(R.dimen.content_title_textSize))
             radioButton.setPadding(10, 10, 10, 10)
             rg_params_groups.addView(radioButton)
@@ -62,8 +64,13 @@ class DialogFragment_Params_Groups_RadioGroup : DialogFragment()
 
         builder.setIcon(android.R.drawable.ic_dialog_info).setTitle(this.mTitle).setView(v).setCancelable(false)
                 .setPositiveButton(this.mPositiveBtnStr) { _, _ ->
-                    val rbtnIndex = rg_params_groups.indexOfChild(rg_params_groups.findViewById(rg_params_groups.checkedRadioButtonId))
-                    mParamsGroupSetListener!!.clickedOk(rbtnIndex)
+                    val checkedId = rg_params_groups.checkedRadioButtonId
+                    val rbtnIndex = if (checkedId != View.NO_ID) rg_params_groups.indexOfChild(rg_params_groups.findViewById(checkedId)) else -1
+                    if (rbtnIndex >= 0)
+                    {
+                        mParamsGroupSetListener!!.clickedOk(rbtnIndex)
+                    }
+                    dismissDialog()
                 }.setNegativeButton(this.mNegativeBtnStr) { _, _ ->
                     dismissDialog()
                 }

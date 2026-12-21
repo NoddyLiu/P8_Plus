@@ -243,6 +243,7 @@
     <string name="rack_1">收集架1（第1片位于左下角）</string>
     <string name="rack_2">收集架2（第1片位于左下角）</string>
     <string name="insert_y_dist">伸入Y距离</string>
+    <string name="insert_y_speed">伸入Y速度</string>
     <string name="place_z_dist">放置Z距离</string>
     <string name="aspirate">吸液</string>
     <string name="dispense">喷液</string>
@@ -253,6 +254,7 @@
     <string name="stir">吹打</string>
     <string name="strip_in_place_check">试管条传感器到位检测</string>
     <string name="slide_suck_check">玻片吸取传感器到位检测</string>
+    <string name="test">测试</string>
 
     <string name="prompt">提示</string>
     <!--问题-->
@@ -324,4 +326,6 @@
     <string name="info_input_tube_barcode_title">试管 %1$d</string>
     <string name="info_strip_not_in_place">抽拉条摆放没有到位</string>
     <string name="info_slide_suck_failed">玻片吸取失败，是否重新吸取？</string>
+    <string name="info_program_completed">程序完成</string>
+    <string name="info_test_collect_rack">是否测试收集架？（收集第1个玻片）</string>
 </resources>

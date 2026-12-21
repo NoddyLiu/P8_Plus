@@ -22,6 +22,10 @@ class PosCollect
 
     // 通用参数
     var insertYDist: Double = 0.0  // 伸入Y距离（相对位置）
+    // 伸入Y速度
+    var insertYInitSpeed = 10
+    var insertYTargetSpeed = 200
+    var insertYAcceleratedSpeed = 2
     var placeZDist: Double = 0.0   // 放置Z距离（相对位置）
     var stepX: Double = 0.0        // 每格X步长
     var stepZ: Double = 0.0        // 每格Z步长
