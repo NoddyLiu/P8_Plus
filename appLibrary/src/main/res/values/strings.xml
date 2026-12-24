@@ -258,6 +258,7 @@
     <string name="test">Test</string>
     <string name="z_move_speed">Z Move Speed</string>
     <string name="release_slide_height">Release Slide Height</string>
+    <string name="tube_frame">Tube Rack</string>
 
     <string name="prompt">Prompt</string>
     <!--问题-->
@@ -276,6 +277,7 @@
     <string name="question_confirm_recovery_again">Are you sure to Recovered？</string>
     <string name="question_tip_take_unsuccess">Tip Take Unsuccess. Do you want to try again?</string>
     <string name="question_tip_release_unsuccess">Tip Release Unsuccess. Do you want to try again?</string>
+    <string name="question_makesure_tube_scan_completed">Is the tube scan correct? (Tap a tube to rescan, long press to edit)</string>
     <!--提示-->
     <string name="info_service_desc">P8 need open auto-run permission</string>
     <string name="info_permission_camera">Scan barcod need camera permission</string>
@@ -331,4 +333,5 @@
     <string name="info_slide_suck_failed">Slide sucking failed, suck again?</string>
     <string name="info_program_completed">Program completed</string>
     <string name="info_test_collect_rack">Do you want to test the collection rack? (Collect the first slide)</string>
+    <string name="info_tube_not_scanned_cannot_edit">This tube has not been scanned, cannot edit manually</string>
 </resources>

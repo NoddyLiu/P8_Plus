@@ -137,8 +137,8 @@
 
                     <TextView
                             android:id="@+id/tv_current_qr_code"
-                            android:layout_width="160dp"
-                            android:layout_height="30dp"
+                            android:layout_width="@dimen/main_page_scan_code_layout_width"
+                            android:layout_height="@dimen/main_page_scan_code_layout_height"
                             android:layout_gravity="center_vertical"
                             android:layout_marginLeft="5dp"
                             android:gravity="center"
@@ -368,6 +368,25 @@
                         android:layout_gravity="center_vertical"
                         android:layout_marginLeft="5dp"
                         android:text="@string/sample"
+                        android:textSize="@dimen/main_page_sub_tv_textSize" />
+
+                <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_vertical"
+                        android:layout_marginLeft="5dp"
+                        android:gravity="center"
+                        android:text=":" />
+
+                <!--当前扫码试管内容-->
+                <TextView
+                        android:id="@+id/tv_current_tube_code"
+                        android:layout_width="@dimen/main_page_scan_code_layout_width"
+                        android:layout_height="@dimen/main_page_scan_code_layout_height"
+                        android:layout_gravity="center_vertical"
+                        android:layout_marginLeft="5dp"
+                        android:singleLine="true"
+                        android:ellipsize="end"
                         android:textSize="@dimen/main_page_sub_tv_textSize" />
             </LinearLayout>
 

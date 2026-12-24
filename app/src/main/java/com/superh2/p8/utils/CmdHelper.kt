@@ -1462,7 +1462,7 @@ object CmdHelper
         }
 
         // 如果程序运行中，且开门报警，则弹窗提示
-        if (MainActivity.isProcedureRunning && paramGeneralParams.alarmDoor == EOnOff.On && mSerialClientHumiture.isAlarmDoor)
+        if (MainActivity.isProcedureRunning && !isRunningBuzzer  && paramGeneralParams.alarmDoor == EOnOff.On && mSerialClientHumiture.isAlarmDoor)
         {
             ViewUtils.pauseRunningDialog() // 模拟“暂停”按钮
             DialogFragment_Warn_Prompt.newInstance().setDialogContent(null, MainActivity.mContext!!.getString(R.string.info_pls_close_door_and_continue), MainActivity.mContext!!.getString(R.string.yes), MainActivity.mContext!!.getString(R.string.no), true, true, object : WarnPromptListener

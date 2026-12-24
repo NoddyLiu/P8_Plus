@@ -89,6 +89,9 @@
     <dimen name="main_page_png_layout_height">36dp</dimen>
     <dimen name="main_page_png_small_layout_width">30dp</dimen>
     <dimen name="main_page_png_small_layout_height">30dp</dimen>
+    <!--扫码尺寸-->
+    <dimen name="main_page_scan_code_layout_width">160dp</dimen>
+    <dimen name="main_page_scan_code_layout_height">30dp</dimen>
 
     <!--参数组界面-->
     <dimen name="soft_keyboard_width">850dp</dimen>
