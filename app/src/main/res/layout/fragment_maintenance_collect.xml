@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:app="http://schemas.android.com/apk/res-auto"
         xmlns:tools="http://schemas.android.com/tools"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        xmlns:app="http://schemas.android.com/apk/res-auto"
-        tools:context=".FragmentMaintenance"
         android:layout_marginTop="@dimen/title_height"
+        tools:context=".FragmentMaintenance"
         tools:layout_margin="0dp">
 
     <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:orientation="vertical"
             android:layout_margin="@dimen/content_layout_margin"
-            android:gravity="center_horizontal">
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
 
         <TextView
                 style="@style/TitleTextViewStyle"
-                android:text="@string/collect_pos"/>
+                android:text="@string/collect_pos" />
 
         <LinearLayout
                 android:layout_width="wrap_content"
@@ -34,8 +34,132 @@
                     android:id="@+id/switch_auto_collect"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    app:sb_show_indicator="false"/>
+                    app:sb_show_indicator="false" />
         </LinearLayout>
+
+        <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="20dp"
+                android:background="#E0E0E0" />
+
+        <!--吸玻片-->
+        <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:text="@string/suck_slide"
+                android:textStyle="bold" />
+
+        <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerVertical="true"
+                android:layout_marginTop="10dp">
+
+            <!--第一点位置-->
+            <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/first_point_x" />
+
+            <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text=":" />
+
+            <EditText
+                    android:id="@+id/et_suck_first_point_x"
+                    android:layout_width="@dimen/et_input_layout_width"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_horizontal"
+                    android:inputType="numberDecimal" />
+
+            <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/mm" />
+
+            <info.hoang8f.widget.FButton
+                    android:id="@+id/btn_suck_first_point_x"
+                    style="@style/ButtonStyle"
+                    android:layout_marginLeft="5dp"
+                    android:text="@string/execute" />
+
+            <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="30dp"
+                    android:text="@string/first_point_y" />
+
+            <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text=":" />
+
+            <EditText
+                    android:id="@+id/et_suck_first_point_y"
+                    android:layout_width="@dimen/et_input_layout_width"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_horizontal"
+                    android:inputType="numberDecimal" />
+
+            <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/mm" />
+
+            <info.hoang8f.widget.FButton
+                    android:id="@+id/btn_suck_first_point_y"
+                    style="@style/ButtonStyle"
+                    android:layout_marginLeft="5dp"
+                    android:text="@string/execute" />
+
+
+            <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="30dp"
+                    android:orientation="vertical">
+
+                <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/suck_slide_height" />
+
+                <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_horizontal"
+                        android:text="@string/top_to_bottom"
+                        android:textSize="@dimen/tv_explain_info_textSize" />
+            </LinearLayout>
+
+            <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text=":" />
+
+            <EditText
+                    android:id="@+id/et_suck_height"
+                    android:layout_width="@dimen/et_input_layout_width"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_horizontal"
+                    android:inputType="numberDecimal" />
+
+            <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/mm" />
+
+            <info.hoang8f.widget.FButton
+                    android:id="@+id/btn_suck_height"
+                    style="@style/ButtonStyle"
+                    android:layout_marginLeft="5dp"
+                    android:text="@string/execute" />
+        </LinearLayout>
+
 
         <View
                 android:layout_width="match_parent"
@@ -65,7 +189,7 @@
             <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text=":"/>
+                    android:text=":" />
 
             <EditText
                     android:id="@+id/et_rack1_x"
@@ -77,7 +201,7 @@
             <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/mm"/>
+                    android:text="@string/mm" />
 
             <info.hoang8f.widget.FButton
                     android:id="@+id/btn_rack1_x"
@@ -94,7 +218,7 @@
             <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text=":"/>
+                    android:text=":" />
 
             <EditText
                     android:id="@+id/et_rack1_y"
@@ -106,7 +230,7 @@
             <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/mm"/>
+                    android:text="@string/mm" />
 
             <info.hoang8f.widget.FButton
                     android:id="@+id/btn_rack1_y"
@@ -123,7 +247,7 @@
             <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text=":"/>
+                    android:text=":" />
 
             <EditText
                     android:id="@+id/et_rack1_z"
@@ -173,7 +297,7 @@
             <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text=":"/>
+                    android:text=":" />
 
             <EditText
                     android:id="@+id/et_rack2_x"
@@ -185,7 +309,7 @@
             <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/mm"/>
+                    android:text="@string/mm" />
 
             <info.hoang8f.widget.FButton
                     android:id="@+id/btn_rack2_x"
@@ -202,7 +326,7 @@
             <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text=":"/>
+                    android:text=":" />
 
             <EditText
                     android:id="@+id/et_rack2_y"
@@ -214,7 +338,7 @@
             <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/mm"/>
+                    android:text="@string/mm" />
 
             <info.hoang8f.widget.FButton
                     android:id="@+id/btn_rack2_y"
@@ -231,7 +355,7 @@
             <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text=":"/>
+                    android:text=":" />
 
             <EditText
                     android:id="@+id/et_rack2_z"
@@ -274,7 +398,7 @@
             <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text=":"/>
+                    android:text=":" />
 
             <EditText
                     android:id="@+id/et_insert_y"
@@ -286,7 +410,7 @@
             <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/mm"/>
+                    android:text="@string/mm" />
 
             <LinearLayout
                     android:layout_width="wrap_content"
@@ -298,7 +422,7 @@
                 <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/insert_y_speed"/>
+                        android:text="@string/insert_y_speed" />
 
                 <TextView
                         android:layout_width="wrap_content"
@@ -310,24 +434,24 @@
                         android:layout_width="@dimen/et_input_layout_width"
                         android:layout_height="wrap_content"
                         android:gravity="center_horizontal"
-                        android:inputType="number"
-                        android:hint="@string/general_params_init_speed"/>
+                        android:hint="@string/general_params_init_speed"
+                        android:inputType="number" />
 
                 <EditText
                         android:id="@+id/et_insert_y_target_speed"
                         android:layout_width="@dimen/et_input_layout_width"
                         android:layout_height="wrap_content"
                         android:gravity="center_horizontal"
-                        android:inputType="number"
-                        android:hint="@string/general_params_target_speed"/>
+                        android:hint="@string/general_params_target_speed"
+                        android:inputType="number" />
 
                 <EditText
                         android:id="@+id/et_insert_y_accelerated_speed"
                         android:layout_width="@dimen/et_input_layout_width"
                         android:layout_height="wrap_content"
                         android:gravity="center_horizontal"
-                        android:inputType="number"
-                        android:hint="@string/general_params_accelerated_speed"/>
+                        android:hint="@string/general_params_accelerated_speed"
+                        android:inputType="number" />
             </LinearLayout>
 
             <TextView
@@ -339,7 +463,7 @@
             <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text=":"/>
+                    android:text=":" />
 
             <EditText
                     android:id="@+id/et_place_z"
@@ -351,7 +475,7 @@
             <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/mm"/>
+                    android:text="@string/mm" />
         </LinearLayout>
 
         <LinearLayout
@@ -369,7 +493,7 @@
             <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text=":"/>
+                    android:text=":" />
 
             <EditText
                     android:id="@+id/et_step_x"
@@ -381,7 +505,7 @@
             <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/mm"/>
+                    android:text="@string/mm" />
 
             <TextView
                     android:layout_width="wrap_content"
@@ -392,7 +516,7 @@
             <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text=":"/>
+                    android:text=":" />
 
             <EditText
                     android:id="@+id/et_step_z"
@@ -404,7 +528,7 @@
             <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/mm"/>
+                    android:text="@string/mm" />
         </LinearLayout>
 
         <info.hoang8f.widget.FButton

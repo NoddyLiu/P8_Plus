@@ -3,13 +3,13 @@ package com.superh2.p8
 import android.view.View
 import android.widget.Button
 import android.widget.Toast
-import com.superh2.library.myEnum.ESlideStatus
-import com.superh2.library.myInterface.ParamsDecimalSetListener
+import com.superh2.library.myEnum.EDirection
 import com.superh2.library.myInterface.WarnPromptListener
+import com.superh2.library.utils.ConstantsUtils
 import com.superh2.library.utils.FileUtils
 import com.superh2.library.utils.ParamsHelper.paramPosCollect
+import com.superh2.library.utils.ParamsHelper.paramPosSlide
 import com.superh2.p8.databinding.FragmentMaintenanceCollectBinding
-import com.superh2.p8.dialogs.DialogFragment_Params_Setting_Decimal
 import com.superh2.p8.dialogs.DialogFragment_Warn_Prompt
 import com.superh2.p8.utils.CmdHelper
 import com.superh2.p8.utils.ViewUtils.fullScreen
@@ -32,6 +32,9 @@ class FragmentMaintenanceCollect : FragmentBase<FragmentMaintenanceCollectBindin
         btnReturn.visibility = View.VISIBLE
         btnReturn.setOnClickListener(this)
 
+        binding.btnSuckFirstPointX.setOnClickListener(this)
+        binding.btnSuckFirstPointY.setOnClickListener(this)
+        binding.btnSuckHeight.setOnClickListener(this)
         binding.btnRack1X.setOnClickListener(this)
         binding.btnRack1Y.setOnClickListener(this)
         binding.btnRack1Z.setOnClickListener(this)
@@ -47,6 +50,10 @@ class FragmentMaintenanceCollect : FragmentBase<FragmentMaintenanceCollectBindin
 
     private fun refreshControls()
     {
+        binding.etSuckFirstPointX.setText(paramPosCollect.slides[0].x.toString())
+        binding.etSuckFirstPointY.setText(paramPosCollect.slides[0].y.toString())
+        binding.etSuckHeight.setText(paramPosCollect.suckHeight.toString())
+
         binding.switchAutoCollect.isChecked = paramPosCollect.isAutoCollect
         binding.etRack1X.setText(paramPosCollect.rack1StartX.toString())
         binding.etRack1Y.setText(paramPosCollect.rack1StartY.toString())
@@ -70,6 +77,11 @@ class FragmentMaintenanceCollect : FragmentBase<FragmentMaintenanceCollectBindin
         when (v.id)
         {
             R.id.btnReturn -> replaceFragment(FragmentMaintenance.newInstance(), "FragmentMaintenance")
+
+            R.id.btn_suck_first_point_x -> CmdHelper.xa(binding.etSuckFirstPointX.text.toString().toDouble(), true)
+            R.id.btn_suck_first_point_y -> CmdHelper.ya(binding.etSuckFirstPointY.text.toString().toDouble(), true)
+            R.id.btn_suck_height -> CmdHelper.wa(binding.etSuckHeight.text.toString().toDouble(), true)
+
             R.id.btn_rack1_x -> CmdHelper.xa(binding.etRack1X.text.toString().toDouble(), true)
             R.id.btn_rack1_y -> CmdHelper.ya(binding.etRack1Y.text.toString().toDouble(), true)
             R.id.btn_rack1_z -> CmdHelper.wa(binding.etRack1Z.text.toString().toDouble(), true)
@@ -81,6 +93,18 @@ class FragmentMaintenanceCollect : FragmentBase<FragmentMaintenanceCollectBindin
 
             R.id.btn_save ->
             {
+                val suckFirstPointX = binding.etSuckFirstPointX.text.toString().toDoubleOrNull() ?: 0.0
+                val suckFirstPointY = binding.etSuckFirstPointY.text.toString().toDoubleOrNull() ?: 0.0
+                val suckHeight = binding.etSuckHeight.text.toString().toDoubleOrNull() ?: 0.0
+                for (i in 0..63)
+                {
+                    val col = i % 16
+                    val row = i / 16
+                    paramPosCollect.slides[i].x = suckFirstPointX + col * paramPosSlide.stepLengthX * if (ConstantsUtils.HEAD_POS == EDirection.Right) -1 else 1
+                    paramPosCollect.slides[i].y = suckFirstPointY + row * paramPosSlide.stepLengthY
+                }
+                paramPosCollect.suckHeight = suckHeight
+
                 paramPosCollect.isAutoCollect = binding.switchAutoCollect.isChecked
                 paramPosCollect.rack1StartX = binding.etRack1X.text.toString().toDoubleOrNull() ?: 0.0
                 paramPosCollect.rack1StartY = binding.etRack1Y.text.toString().toDoubleOrNull() ?: 0.0
@@ -120,7 +144,7 @@ class FragmentMaintenanceCollect : FragmentBase<FragmentMaintenanceCollectBindin
                 fullScreen(activity)
 
                 thread {
-                    // 吸玻片（吸取失败时提示并重新吸取，直到吸取成功或用户终止）
+                    // 吸玻片
                     CmdHelper.collectSuck(0, false)
                     // 放玻片
                     CmdHelper.collectRelease(trayIndex, 0, false)

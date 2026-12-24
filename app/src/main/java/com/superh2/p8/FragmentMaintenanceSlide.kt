@@ -13,7 +13,9 @@ import com.superh2.library.utils.FileUtils
 import com.superh2.library.utils.ParamsHelper.paramPosSlide
 import com.superh2.p8.databinding.FragmentMaintenanceSlideBinding
 import com.superh2.p8.utils.CmdHelper
+import com.superh2.p8.utils.CmdHelper.slideZSpeed
 import com.superh2.p8.utils.ViewUtils.fullScreen
+import kotlin.concurrent.thread
 
 /**
  *@Description 工程师界面（玻片界面）
@@ -54,6 +56,9 @@ class FragmentMaintenanceSlide : FragmentBase<FragmentMaintenanceSlideBinding>(F
         binding.etSuckSlideHeight.setText(paramPosSlide.suckHeight.toString())
         binding.etSlideThickness.setText(paramPosSlide.thickness.toString())
         binding.etWalkingHeight.setText(paramPosSlide.walkingHeight.toString())
+        binding.etZMoveInitSpeed.setText(paramPosSlide.zMoveInitSpeed.toString())
+        binding.etZMoveTargetSpeed.setText(paramPosSlide.zMoveTargetSpeed.toString())
+        binding.etZMoveAcceleratedSpeed.setText(paramPosSlide.zMoveAcceleratedSpeed.toString())
 
         binding.etReleaseFirstPointX.setText(paramPosSlide.slides[0].x.toString())
         binding.etReleaseFirstPointY.setText(paramPosSlide.slides[0].y.toString())
@@ -72,8 +77,23 @@ class FragmentMaintenanceSlide : FragmentBase<FragmentMaintenanceSlideBinding>(F
 
             R.id.btn_suck_slide_x -> CmdHelper.xa(binding.etSuckSlideX.text.toString().toDouble(), true)
             R.id.btn_suck_slide_y -> CmdHelper.ya(binding.etSuckSlideY.text.toString().toDouble(), true)
-            R.id.btn_suck_slide_height -> CmdHelper.wa(binding.etSuckSlideHeight.text.toString().toDouble(), true)
-            R.id.btn_walking_height -> CmdHelper.wa(binding.etWalkingHeight.text.toString().toDouble(), true)
+            R.id.btn_suck_slide_height ->
+            {
+                thread {
+                    CmdHelper.slideZSpeed(false)
+                    CmdHelper.wa(binding.etSuckSlideHeight.text.toString().toDouble(), false)
+                    CmdHelper.doCmd("ZF 0", false)
+                }
+
+            }
+            R.id.btn_walking_height ->
+            {
+                thread {
+                    CmdHelper.slideZSpeed(false)
+                    CmdHelper.wa(binding.etWalkingHeight.text.toString().toDouble(), true)
+                    CmdHelper.doCmd("ZF 0", false)
+                }
+            }
 
             R.id.btn_release_first_point_x -> CmdHelper.xa(binding.etReleaseFirstPointX.text.toString().toDouble(), true)
             R.id.btn_release_first_point_y -> CmdHelper.ya(binding.etReleaseFirstPointY.text.toString().toDouble(), true)
@@ -93,13 +113,17 @@ class FragmentMaintenanceSlide : FragmentBase<FragmentMaintenanceSlideBinding>(F
                 else binding.etSlideThickness.text.toString().toDouble()
                 val walkingHeight = if (binding.etWalkingHeight.text.toString().isNullOrEmpty()) 0.0
                 else binding.etWalkingHeight.text.toString().toDouble()
+                val zMoveInitSpeed = if (binding.etZMoveInitSpeed.text.toString().isNullOrEmpty()) 10
+                else binding.etZMoveInitSpeed.text.toString().toInt()
+                val zMoveTargetSpeed = if (binding.etZMoveTargetSpeed.text.toString().isNullOrEmpty()) 500
+                else binding.etZMoveTargetSpeed.text.toString().toInt()
+                val zMoveAcceleratedSpeed = if (binding.etZMoveAcceleratedSpeed.text.toString().isNullOrEmpty()) 2
+                else binding.etZMoveAcceleratedSpeed.text.toString().toInt()
 
-                val releaseFirstPointX =
-                    if (binding.etReleaseFirstPointX.text.toString().isNullOrEmpty()) 0.0
-                    else binding.etReleaseFirstPointX.text.toString().toDouble()
-                val releaseFirstPointY =
-                    if (binding.etReleaseFirstPointY.text.toString().isNullOrEmpty()) 0.0
-                    else binding.etReleaseFirstPointY.text.toString().toDouble()
+                val releaseFirstPointX = if (binding.etReleaseFirstPointX.text.toString().isNullOrEmpty()) 0.0
+                else binding.etReleaseFirstPointX.text.toString().toDouble()
+                val releaseFirstPointY = if (binding.etReleaseFirstPointY.text.toString().isNullOrEmpty()) 0.0
+                else binding.etReleaseFirstPointY.text.toString().toDouble()
                 val releaseHeight = if (binding.etReleaseHeight.text.toString().isNullOrEmpty()) 0.0
                 else binding.etReleaseHeight.text.toString().toDouble()
                 val stepLengthX = if (binding.etStepLengthX.text.toString().isNullOrEmpty()) 0.0
@@ -112,12 +136,15 @@ class FragmentMaintenanceSlide : FragmentBase<FragmentMaintenanceSlideBinding>(F
                 paramPosSlide.suckHeight = suckSlideHeight
                 paramPosSlide.thickness = slideThickness
                 paramPosSlide.walkingHeight = walkingHeight
+                paramPosSlide.zMoveInitSpeed = zMoveInitSpeed
+                paramPosSlide.zMoveTargetSpeed = zMoveTargetSpeed
+                paramPosSlide.zMoveAcceleratedSpeed = zMoveAcceleratedSpeed
 
                 for (i in 0..63)
                 {
                     val col = i % 16
                     val row = i / 16
-                    paramPosSlide.slides[i].x = releaseFirstPointX + col * stepLengthX * if(ConstantsUtils.HEAD_POS == EDirection.Right) -1 else 1
+                    paramPosSlide.slides[i].x = releaseFirstPointX + col * stepLengthX * if (ConstantsUtils.HEAD_POS == EDirection.Right) -1 else 1
                     paramPosSlide.slides[i].y = releaseFirstPointY + row * stepLengthY
                 }
                 paramPosSlide.releaseHeight = releaseHeight

@@ -397,6 +397,9 @@ object CmdHelper
         // 吸玻片位置
         toSlideSuckPos(isAsync)
 
+        // z移动速度
+        slideZSpeed(isAsync)
+
         // 吸玻片高度
         toSlideSuckHeight(remainQty, isAsync)
 
@@ -432,6 +435,9 @@ object CmdHelper
         // 行走高度
         wa(paramPosSlide.walkingHeight, isAsync)
 
+        // 复位z速度
+        doCmd("ZF 0", isAsync)
+
         // 放玻片位置
         toSlideReleasePos(index, isAsync)
 
@@ -449,6 +455,18 @@ object CmdHelper
         // 行走高度
         wa(paramPosSlide.walkingHeight, isAsync)
     }
+
+    /**
+     * 吸玻片z移动速度
+     * @param isAsync 是否异步
+     */
+    fun slideZSpeed(isAsync: Boolean)
+    {
+        val zInitSpeed = paramPosSlide.zMoveInitSpeed
+        val zTargetSpeed = paramPosSlide.zMoveTargetSpeed
+        val zAcceleratedSpeed = paramPosSlide.zMoveAcceleratedSpeed
+        doCmd("ZF $zInitSpeed $zTargetSpeed $zAcceleratedSpeed", isAsync)
+    }
     // endregion 吸玻片(未滴片)
 
     // region 玻片收集(已滴片)
@@ -459,8 +477,8 @@ object CmdHelper
     private fun toCollectSuckPos(index: Int, isAsync: Boolean)
     {
         manualPause()
-        val originX = paramPosSlide.slides[index].x
-        val originY = paramPosSlide.slides[index].y
+        val originX = paramPosCollect.slides[index].x
+        val originY = paramPosCollect.slides[index].y
         xaya(originX, originY, isAsync)
     }
 
@@ -471,7 +489,7 @@ object CmdHelper
     private fun toCollectSuckHeight(isAsync: Boolean)
     {
         manualPause()
-        wa(paramPosSlide.releaseHeight, isAsync)
+        wa(paramPosCollect.suckHeight, isAsync)
     }
 
     /**
@@ -607,7 +625,7 @@ object CmdHelper
         val yAcceleratedSpeed = paramPosCollect.insertYAcceleratedSpeed
         doCmd("YF $yInitSpeed $yTargetSpeed $yAcceleratedSpeed", isAsync)
     }
-    // endregion
+    // endregion 玻片收集(已滴片)
 
 
     /**

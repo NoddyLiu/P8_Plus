@@ -255,8 +255,21 @@ object JsonParamHelper
         try
         {
             val json = FileUtils.getJsonFromSD(ConstantsUtils.FOLDER_MAINTENANCE, ConstantsUtils.FILE_SLIDE_POS)
-            if (json != null && json != "") paramPosSlide = JSON.parseObject<PosSlide>(json, object : TypeReference<PosSlide>()
-            {}.type)
+            if (json != null && json != "")
+            {
+                paramPosSlide = JSON.parseObject<PosSlide>(json, object : TypeReference<PosSlide>()
+                {}.type)
+
+                if(paramPosSlide.slides.size < 64)
+                {
+                    for (i in paramPosSlide.slides.size until 64)
+                    {
+                        var pos = Position()
+                        paramPosSlide.slides.add(pos)
+                    }
+                    FileUtils.saveSlidePos(paramPosSlide, true)
+                }
+            }
             else
             {
                 for (i in 0..63)
@@ -280,8 +293,21 @@ object JsonParamHelper
         try
         {
             val json = FileUtils.getJsonFromSD(ConstantsUtils.FOLDER_MAINTENANCE, ConstantsUtils.FILE_COLLECT_POS)
-            if (json != null && json != "") paramPosCollect = JSON.parseObject<PosCollect>(json, object : TypeReference<PosCollect>()
-            {}.type)
+            if (json != null && json != "")
+            {
+                paramPosCollect = JSON.parseObject<PosCollect>(json, object : TypeReference<PosCollect>()
+                {}.type)
+
+                if(paramPosCollect.slides.size < 64)
+                {
+                    for (i in paramPosCollect.slides.size until 64)
+                    {
+                        var pos = Position()
+                        paramPosCollect.slides.add(pos)
+                    }
+                    FileUtils.saveCollectPos(paramPosCollect, true)
+                }
+            }
             else FileUtils.saveCollectPos(paramPosCollect, false)
         }
         catch (ex: Exception)

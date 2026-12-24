@@ -36,4 +36,9 @@ class PosSlide
 
     // 玻片Y步长
     var stepLengthY: Double = 80.0
+
+    // Z移动速度
+    var zMoveInitSpeed = 10
+    var zMoveTargetSpeed = 500
+    var zMoveAcceleratedSpeed = 2
 }

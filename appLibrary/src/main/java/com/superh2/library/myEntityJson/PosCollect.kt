@@ -10,6 +10,14 @@ class PosCollect
     // 是否开启自动收集
     var isAutoCollect: Boolean = false
 
+    /**
+     * 吸玻片
+     */
+    // 64个玻片x、y位置
+    var slides = ArrayList<Position>(64)
+    // 吸玻片高度
+    var suckHeight:Double =0.0
+
     // 收集架1 (第一片左下角)
     var rack1StartX: Double = 0.0
     var rack1StartY: Double = 0.0

@@ -128,7 +128,7 @@
                     <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/suck_slide_height"/>
+                            android:text="@string/suck_slide_height_1_piece"/>
 
                     <TextView
                             android:layout_width="wrap_content"
@@ -238,6 +238,48 @@
                     style="@style/ButtonStyle"
                     android:layout_marginLeft="5dp"
                     android:text="@string/execute" />
+
+            <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:layout_marginLeft="20dp">
+
+                <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/z_move_speed"/>
+
+                <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text=":" />
+
+                <EditText
+                        android:id="@+id/et_z_move_init_speed"
+                        android:layout_width="@dimen/et_input_layout_width"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_horizontal"
+                        android:inputType="number"
+                        android:hint="@string/general_params_init_speed"/>
+
+                <EditText
+                        android:id="@+id/et_z_move_target_speed"
+                        android:layout_width="@dimen/et_input_layout_width"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_horizontal"
+                        android:inputType="number"
+                        android:hint="@string/general_params_target_speed"/>
+
+                <EditText
+                        android:id="@+id/et_z_move_accelerated_speed"
+                        android:layout_width="@dimen/et_input_layout_width"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_horizontal"
+                        android:inputType="number"
+                        android:hint="@string/general_params_accelerated_speed"/>
+            </LinearLayout>
         </LinearLayout>
 
         <!--放玻片-->
@@ -339,7 +381,7 @@
                 <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/release_tip_height"/>
+                        android:text="@string/release_slide_height"/>
 
                 <TextView
                         android:layout_width="wrap_content"

@@ -2908,9 +2908,6 @@ class FragmentMain : FragmentBase<FragmentMainBinding>(FragmentMainBinding::infl
         var slideQuantity = selectedMethodParams.slideQuantity
         for (index in 0 until slideQuantity)
         {
-            // 吸玻片
-            CmdHelper.slideSuck(slideQuantity - index, false)
-
             // 吸玻片（吸取失败时提示并重新吸取，直到吸取成功或用户终止）
             val isSucked = actionCheckSuckSlide(suckAction = {
                 CmdHelper.slideSuck(slideQuantity - index, false)

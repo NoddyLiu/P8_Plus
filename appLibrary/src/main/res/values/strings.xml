@@ -218,7 +218,8 @@
     <string name="suck_slide">Suck Slide</string>
     <string name="suck_slide_x">Suck Slide X</string>
     <string name="suck_slide_y">Suck Slide Y</string>
-    <string name="suck_slide_height">Suck Slide Height(1 piece)</string>
+    <string name="suck_slide_height">Suck Slide Height</string>
+    <string name="suck_slide_height_1_piece">Suck Slide Height(1 piece)</string>
     <string name="release_slide">Release Slide</string>
     <string name="slide_thickness">Slide Thickness</string>
     <string name="walking_height">Walking Height</string>
@@ -255,6 +256,8 @@
     <string name="strip_in_place_check">Strip In Place Check</string>
     <string name="slide_suck_check">Slide Suck Check</string>
     <string name="test">Test</string>
+    <string name="z_move_speed">Z Move Speed</string>
+    <string name="release_slide_height">Release Slide Height</string>
 
     <string name="prompt">Prompt</string>
     <!--问题-->
