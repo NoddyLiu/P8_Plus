@@ -65,21 +65,23 @@ class SerialClientScanner
             thread.priority = 8
             thread.start()
 
+            // TODO 默认连接成功
+            isConnected = true
             // 心跳测试
-            heartBeat(object : IScannerResultCallback
-            {
-                override fun success(info: String)
-                {
-                    isConnected = true
-                    Log.w(TAG, "心跳测试成功")
-                }
-
-                override fun timeOut()
-                {
-                    isConnected = false
-                    Log.w(TAG, "心跳测试超时")
-                }
-            })
+//            heartBeat(object : IScannerResultCallback
+//            {
+//                override fun success(info: String)
+//                {
+//                    isConnected = true
+//                    Log.w(TAG, "心跳测试成功")
+//                }
+//
+//                override fun timeOut()
+//                {
+//                    isConnected = false
+//                    Log.w(TAG, "心跳测试超时")
+//                }
+//            })
         }
         catch (e: java.lang.Exception)
         {
@@ -128,13 +130,85 @@ class SerialClientScanner
     }
 
     /**
-     * 开始解码
+     * 开始解码（单次触发）
      */
     fun decodeStart(scannerResultCallback: IScannerResultCallback)
     {
         isHeartBeat = false
         doCmd("开始解码", byteArrayOf(0x04, 0xE4.toByte(), 0x04, 0x00, 0xFF.toByte(), 0x14))
         checkReceiveData(DECODE_TIMEOUT, scannerResultCallback)
+    }
+
+    /**
+     * 连续解码（连续触发）
+     * 每隔 intervalMs 发送一次解码指令，直到收到条码或达到总超时时间
+     * 注意：本方法会阻塞调用线程（与 decodeStart 一致），必须在非主线程调用
+     *
+     * @param intervalMs 两次触发解码指令的间隔（毫秒）
+     * @param totalTimeoutMs 总超时时间（毫秒），超过后回调 timeOut()
+     * @param ignoreBarcode 需要忽略的条码：试管没移走时扫码枪会重复上报同一支试管的条码
+     * @param scannerResultCallback 回调函数
+     */
+    fun decodeStartContinuous(intervalMs: Long, totalTimeoutMs: Long, ignoreBarcode: String? = null, scannerResultCallback: IScannerResultCallback)
+    {
+        isHeartBeat = false
+
+        val startTime = System.currentTimeMillis()
+        // 本次调用开始之前收到的数据一律忽略（避免把上一支试管的条码当成本次结果）
+        var lastCheckedReceiveTime = lastReceiveTime
+        // 应答ACK的固定内容
+        val ackStr = mContext.getString(R.string.response)
+        // 需要忽略的重复条码
+        val ignore = ignoreBarcode?.trim() ?: ""
+
+        /**
+         * 取一条新的解码数据
+         * @return 新条码；没有新数据、或者是重复条码时返回null（继续等待）
+         */
+        fun takeNewBarcode(): String?
+        {
+            // 没有新数据
+            if (lastReceiveTime <= lastCheckedReceiveTime) return null
+            // 数据不是本次指令之后收到的（是上一轮遗留的）
+            if (lastReceiveTime <= lastSendTime) return null
+
+            val str = lastReceiveDecodeStr.trim()
+            lastCheckedReceiveTime = lastReceiveTime
+
+            // 空数据 / 应答ACK
+            if (str.isEmpty() || str.contentEquals(ackStr)) return null
+            // 与上一支试管条码相同（扫码枪重复上报），忽略并继续等下一支
+            if (str == ignore) return null
+
+            return str
+        }
+
+        while (System.currentTimeMillis() - startTime < totalTimeoutMs)
+        {
+            // ① 先取走上一轮收到的数据
+            //    （doCmd 发送前会清空接收缓冲，所以必须"先取再发"，否则晚到的应答会被冲掉）
+            takeNewBarcode()?.let {
+                scannerResultCallback.success(it)
+                return
+            }
+
+            // ② 发送解码指令
+            doCmd("开始解码", byteArrayOf(0x04, 0xE4.toByte(), 0x04, 0x00, 0xFF.toByte(), 0x14))
+
+            // ③ 等待本次应答，最多 intervalMs
+            val tick = System.currentTimeMillis()
+            while (System.currentTimeMillis() - tick < intervalMs)
+            {
+                Thread.sleep(10)
+                takeNewBarcode()?.let {
+                    scannerResultCallback.success(it)
+                    return
+                }
+            }
+        }
+
+        // 总超时
+        scannerResultCallback.timeOut()
     }
 
     /**

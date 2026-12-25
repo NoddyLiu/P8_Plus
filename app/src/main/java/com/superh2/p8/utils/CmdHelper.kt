@@ -1137,8 +1137,9 @@ object CmdHelper
         var result = false
         var cmd = ""
 
-        if (stripIndex < 4) cmd = "AA${stripIndex + 1}"
-        else cmd = "OA${stripIndex - 3}"
+//        if (stripIndex < 4) cmd = "AA${stripIndex + 1}"
+//        else cmd = "OA${stripIndex - 3}"
+        cmd = "AA${stripIndex + 6}"
 
         doCmd(cmd, false)
         result = mDataCommunication.isStripInPlace

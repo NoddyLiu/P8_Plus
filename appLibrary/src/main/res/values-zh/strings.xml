@@ -21,6 +21,7 @@
     <string name="last">上一页</string>
     <string name="clear_barcode">清空二维码</string>
     <string name="tube_barcode">试管二维码</string>
+    <string name="slide">玻片</string>
     <string name="slide_frame">玻片架</string>
     <string name="slide_scanned">已扫码</string>
     <string name="slide_wrong">出错的</string>
@@ -258,7 +259,9 @@
     <string name="test">测试</string>
     <string name="z_move_speed">Z轴移动速度</string>
     <string name="release_slide_height">放玻片高度</string>
+    <string name="tube">试管</string>
     <string name="tube_frame">试管架</string>
+    <string name="scan_finish">扫码完成</string>
 
     <string name="prompt">提示</string>
     <!--问题-->
@@ -277,7 +280,7 @@
     <string name="question_confirm_recovery_again">再次确定是否继续运行？</string>
     <string name="question_tip_take_unsuccess">取枪头不成功。是否重新执行取枪头动作？</string>
     <string name="question_tip_release_unsuccess">退枪头不成功。是否重新执行退枪头动作？</string>
-    <string name="question_makesure_tube_scan_completed">试管扫码信息是否正确？(点击试管可重扫，长按可手工修正)</string>
+    <string name="question_makesure_tube_scan_completed">试管扫码信息是否正确？(点击试管可重扫，长按可修正)</string>
     <!--提示-->
     <string name="info_service_desc">p8需要打开程序自启动权限</string>
     <string name="info_permission_camera">扫描条码需要打开相机权限</string>
@@ -308,7 +311,7 @@
     <string name="info_input_barcode_manually">手动输入二维码</string>
     <string name="info_input_barcode_manually_1">玻片</string>
     <string name="info_input_barcode_manually_2">识别失败，请手动输入二维码</string>
-    <string name="info_empty_value_indicates_slide_not_exist">输入空值表示本玻片不存在</string>
+    <string name="info_empty_value_indicates_not_exist">输入空值表示不存在</string>
     <string name="info_click_red_slide_and_correct_qr_code">请点击所有红色玻片并修正二维码，点击运行以继续</string>
     <string name="info_pls_select_tipbox_start_pos">请选择枪头盒起始位置</string>
     <string name="info_pls_select_tip_count_enough">请选择足够的枪头数</string>
@@ -334,4 +337,5 @@
     <string name="info_program_completed">程序完成</string>
     <string name="info_test_collect_rack">是否测试收集架？（收集第1个玻片）</string>
     <string name="info_tube_not_scanned_cannot_edit">该试管还没有扫码，无法手工修正</string>
+    <string name="info_no_tube_scanned">尚未扫描任何试管</string>
 </resources>

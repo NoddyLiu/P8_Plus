@@ -24,6 +24,7 @@ import com.superh2.library.myView.FloatingKeyboardViewNotDragable
 class DialogFragment_Input_Barcode_Manually : DialogFragment()
 {
     private var mTitle: String? = null
+    private var mItemName: String? = null
     private var mBarcodeIndex = 0
     private var mPositiveBtnStr: String? = null // 确定按钮文本
     private var mNegativeBtnStr: String? = null // 取消按钮文本
@@ -44,6 +45,8 @@ class DialogFragment_Input_Barcode_Manually : DialogFragment()
         val v = inflater.inflate(R.layout.dialog_fragment_input_barcode_manually, null)
 
         var et_input_barcode_manually = v.findViewById<EditText>(R.id.et_input_barcode_manually)
+        var tv_item_name = v.findViewById<TextView>(R.id.tv_item_name)
+        tv_item_name.text = this.mItemName
         var tv_slide_pos = v.findViewById<TextView>(R.id.tv_slide_pos)
         tv_slide_pos.text = " " +(mBarcodeIndex + 1).toString() + " "
 
@@ -130,14 +133,16 @@ class DialogFragment_Input_Barcode_Manually : DialogFragment()
      * 设置内容
      *
      * @param title 标题
+     * @param itemName 项目名称
      * @param barcodeIndex 二维码Index
      * @param positiveBtnStr 确定按钮文本
      * @param negativeBtnStr 取消按钮文本
      * @param paramsRenameListener 监听接口
      */
-    fun setDialogContent(title: String?, barcodeIndex: Int, positiveBtnStr: String, negativeBtnStr: String, paramsRenameListener: RenameListener): DialogFragment_Input_Barcode_Manually
+    fun setDialogContent(title: String?, itemName: String, barcodeIndex: Int, positiveBtnStr: String, negativeBtnStr: String, paramsRenameListener: RenameListener): DialogFragment_Input_Barcode_Manually
     {
         this.mTitle = title
+        this.mItemName = itemName
         this.mBarcodeIndex = barcodeIndex
         this.mPositiveBtnStr = positiveBtnStr
         this.mNegativeBtnStr = negativeBtnStr

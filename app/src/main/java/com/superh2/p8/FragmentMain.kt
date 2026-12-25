@@ -80,6 +80,15 @@ class FragmentMain : FragmentBase<FragmentMainBinding>(FragmentMainBinding::infl
     private val tubeStripBarcodes: Array<Array<String?>> = Array(8) { arrayOfNulls(8) }
     // 当前正在扫码的抽拉条索引（0~7）
     private var currentStripIndex = 0
+    // 试管扫码：解码指令的连续触发间隔（毫秒）
+    private val scanTriggerIntervalMs = 500L
+    // 试管扫码：单支试管的扫码总超时（毫秒），超时后弹出手动输入框
+    private val scanTotalTimeoutMs = 10000L
+    // 试管扫码信息确认框（打开时需要及时关闭，避免显示旧数据）
+    private var mTubeScanResultDialog: DialogFragment_Tube_Frame? = null
+    // 试管扫码：扫码枪最近一次上报的条码
+    // 用途：扫码枪在试管未移走时会重复上报同一支试管的条码，扫下一支时要把它忽略掉
+    private var mLastScannedTubeBarcode: String = ""
 
     // 摄像头扫描二维码（即扫码玻片扫码模块）
     private var alreadyScannedBarcodeFromCamera: MutableList<Barcode> = mutableListOf()
@@ -368,6 +377,10 @@ class FragmentMain : FragmentBase<FragmentMainBinding>(FragmentMainBinding::infl
      */
     private fun startTubeStripScan()
     {
+        // 关闭可能还开着的试管扫码信息确认框（否则会一直显示上一轮的旧条码）
+        mTubeScanResultDialog?.takeIf { it.isShow }?.dismissDialog()
+        mTubeScanResultDialog = null
+
         if (!mSerialClientScannerTube.isConnected)
         {
             Toast.makeText(mActivity, getString(R.string.info_scanner_connect_error), Toast.LENGTH_LONG).show()
@@ -401,7 +414,10 @@ class FragmentMain : FragmentBase<FragmentMainBinding>(FragmentMainBinding::infl
                     // 用户确认后，在操作线程开始扫该条
                     mHandlerOperationTh.post { scanCurrentStrip(stripIndex) }
                 }
-            }).show(parentFragmentManager, null)
+            }, getString(R.string.scan_finish)) {
+                // 扫码完成：结束扫码，弹出试管扫码信息确认框
+                showTubeScanResultDialog()
+            }.show(parentFragmentManager, null)
         }
     }
 
@@ -433,12 +449,17 @@ class FragmentMain : FragmentBase<FragmentMainBinding>(FragmentMainBinding::infl
         // 点亮该孔（闪烁提示）
         mHandlerMain.post { refreshTubeHoleStatus(globalIndex, isBlink = true, isFill = false) }
 
-        // 触发扫码（decodeStart 内部阻塞等待，必须在非主线程调用）
-        mSerialClientScannerTube.decodeStart(object : IScannerResultCallback
+        // 触发扫码（连续触发：间隔500ms，总超时10s；内部阻塞等待，必须在非主线程调用）
+        // 传入上一次扫到的条码：扫码枪重复上报同一支试管时会被忽略，继续等待下一支
+        mSerialClientScannerTube.decodeStartContinuous(scanTriggerIntervalMs, scanTotalTimeoutMs, mLastScannedTubeBarcode, object : IScannerResultCallback
         {
             override fun success(info: String)
             {
                 val barcode = info.trim()
+
+                // 记录本次条码，供下一支去重使用
+                mLastScannedTubeBarcode = barcode
+
                 tubeStripBarcodes[stripIndex][tubeIndex] = barcode
 
                 // 记录到列表（与原有runProcedure兼容）
@@ -464,7 +485,7 @@ class FragmentMain : FragmentBase<FragmentMainBinding>(FragmentMainBinding::infl
                     refreshTubeHoleStatus(globalIndex, isBlink = false, isFill = false)
 
                     val title = getString(R.string.info_input_tube_barcode_title, globalIndex + 1)
-                    DialogFragment_Input_Barcode_Manually.newInstance().setDialogContent(title, globalIndex, getString(R.string.confirm), getString(R.string.cancel), object : RenameListener
+                    DialogFragment_Input_Barcode_Manually.newInstance().setDialogContent(title,getString(R.string.tube), globalIndex, getString(R.string.confirm), getString(R.string.cancel), object : RenameListener
                     {
                         override fun confirm(index: Int, name: String)
                         {
@@ -489,9 +510,21 @@ class FragmentMain : FragmentBase<FragmentMainBinding>(FragmentMainBinding::infl
 
                         override fun cancel()
                         {
-                            // 用户取消 = 跳过该孔
-                            if (isSingle) mHandlerOperationTh.post { onSingleTubeScanned() }
-                            else mHandlerOperationTh.post { scanOneTube(stripIndex, tubeIndex + 1) }
+                            // 用户取消 = 本次样本扫码结束：不再扫下一支，
+                            // 并检测当前试管条是否已推入到位，到位后弹出扫码信息确认框
+                            if (isSingle)
+                            {
+                                // 补扫/重扫场景：放弃本次修改，回到确认框
+                                mHandlerOperationTh.post { onSingleTubeScanned() }
+                            }
+                            else
+                            {
+                                mHandlerOperationTh.post {
+                                    actionCheckStripInPlace(stripIndex) {
+                                        showTubeScanResultDialog()
+                                    }
+                                }
+                            }
                         }
                     }).show(parentFragmentManager, null)
                 }
@@ -516,7 +549,11 @@ class FragmentMain : FragmentBase<FragmentMainBinding>(FragmentMainBinding::infl
                         // 确认试管条是否到位，如果没有到位，提示用户重新推入
                         actionCheckStripInPlace(stripIndex)
                     }
-                }).show(parentFragmentManager, null)
+                }, getString(R.string.scan_finish))
+                {
+                    // 扫码完成：结束扫码，弹出试管扫码信息确认框
+                    showTubeScanResultDialog()
+                }.show(parentFragmentManager, null)
             }
         }
         else
@@ -534,7 +571,17 @@ class FragmentMain : FragmentBase<FragmentMainBinding>(FragmentMainBinding::infl
     private fun showTubeScanResultDialog()
     {
         mHandlerMain.post {
-            DialogFragment_Tube_Frame.newInstance().setDialogContent(mContext, getString(R.string.question_makesure_tube_scan_completed), getString(R.string.confirm), getString(R.string.cancel), alreadyScannedTubeListFromScannerGun, object : TubeFrameConfirmListener
+            // 一支都没扫时不用弹空框
+            if (alreadyScannedTubeListFromScannerGun.isEmpty())
+            {
+                Toast.makeText(mActivity, getString(R.string.info_no_tube_scanned), Toast.LENGTH_SHORT).show()
+                return@post
+            }
+
+            // 先关掉已经打开的确认框，避免叠加多个
+            mTubeScanResultDialog?.takeIf { it.isShow }?.dismissDialog()
+
+            val dialog = DialogFragment_Tube_Frame.newInstance().setDialogContent(mContext, getString(R.string.question_makesure_tube_scan_completed), getString(R.string.confirm), getString(R.string.cancel), alreadyScannedTubeListFromScannerGun, object : TubeFrameConfirmListener
             {
                 // 确认：所有试管扫码信息无误
                 override fun clickedOk()
@@ -557,7 +604,10 @@ class FragmentMain : FragmentBase<FragmentMainBinding>(FragmentMainBinding::infl
                 override fun clickedCancel()
                 {
                 }
-            }).show(parentFragmentManager, null)
+            })
+
+            mTubeScanResultDialog = dialog
+            dialog.show(parentFragmentManager, null)
         }
     }
 
@@ -572,8 +622,11 @@ class FragmentMain : FragmentBase<FragmentMainBinding>(FragmentMainBinding::infl
     /**
      * 检测试管条是否到位（多次检测）
      * 如果没有到位，提示用户重新检测到位
+     * @param stripIndex 试管条索引
+     * @param onInPlace 到位（或用户放弃检测）后执行的回调；
+     *                   为空则保持原逻辑：提示推入下一组
      */
-    private fun actionCheckStripInPlace(stripIndex: Int)
+    private fun actionCheckStripInPlace(stripIndex: Int, onInPlace: (() -> Unit)? = null)
     {
         var result = checkSensorWithVoting(checkAction = {
             CmdHelper.checkStripInPlace(stripIndex)
@@ -586,17 +639,19 @@ class FragmentMain : FragmentBase<FragmentMainBinding>(FragmentMainBinding::infl
                     override fun clickedOk()
                     {
                         // 用户确认，即再次检测是否到位
-                        actionCheckStripInPlace(stripIndex)
+                        actionCheckStripInPlace(stripIndex, onInPlace)
                     }
 
                     override fun clickedCancel()
                     {
                         // 用户取消，即默认为到位，不再检测
-                        promptPushStrip(stripIndex + 1)
+                        if (onInPlace != null) onInPlace()
+                        else promptPushStrip(stripIndex + 1)
                     }
                 }).show(parentFragmentManager, null)
             }
         }
+        else if (onInPlace != null) onInPlace()
         else promptPushStrip(stripIndex + 1)
     }
     // endregion
@@ -621,8 +676,6 @@ class FragmentMain : FragmentBase<FragmentMainBinding>(FragmentMainBinding::infl
 
         for (j in 0 until totalCheckCount)
         {
-            if (!isProcedureRunning) break
-
             val result = checkAction()
             if (result)
             {
@@ -2301,7 +2354,7 @@ class FragmentMain : FragmentBase<FragmentMainBinding>(FragmentMainBinding::infl
     {
         if (listSlide64[posIndex].slideStatus == ESlideStatus.Wrong && selectedMethodParams.barcode == EOnOff.On)
         {
-            DialogFragment_Input_Barcode_Manually.newInstance().setDialogContent(getString(R.string.info_input_barcode_manually), posIndex, getString(R.string.confirm), getString(R.string.cancel), object : RenameListener
+            DialogFragment_Input_Barcode_Manually.newInstance().setDialogContent(getString(R.string.info_input_barcode_manually), getString(R.string.slide), posIndex, getString(R.string.confirm), getString(R.string.cancel), object : RenameListener
             {
                 override fun confirm(index: Int, newValue: String)
                 {

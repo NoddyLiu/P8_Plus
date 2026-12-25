@@ -9,6 +9,7 @@ import com.superh2.library.utils.FileUtils
 import com.superh2.library.utils.ParamsHelper
 import com.superh2.library.utils.ParamsHelper.paramPosOther
 import com.superh2.p8.FragmentMain.Companion.selectedMethodParams
+import com.superh2.p8.MainActivity.Companion.mHandlerMain
 import com.superh2.p8.databinding.FragmentHardwareIoBinding
 import com.superh2.p8.serial.PipetteCompat
 import com.superh2.p8.utils.CmdHelper
@@ -175,15 +176,15 @@ class FragmentHardwareIO : FragmentBase<FragmentHardwareIoBinding>(FragmentHardw
             R.id.btn_adp_release_tip -> thread { PipetteCompat.driver.releaseTip() }
             R.id.btn_adp_check_tip ->
             {
-                val hostActivity = requireActivity()
                 thread {
                     val hasTip = PipetteCompat.driver.hasTip()
-                    hostActivity.runOnUiThread {
+                    mHandlerMain.post {
                         val message = if (hasTip) R.string.tip_detected else R.string.tip_not_detected
                         binding.tvAdpCheckTipResult.text = getString(message)
                     }
                 }
             }
+
             R.id.btn_adp_init -> thread { PipetteCompat.driver.init() }
 
             R.id.btn_replace_pos_x_y ->

@@ -21,6 +21,7 @@
     <string name="last">Prev</string>
     <string name="clear_barcode">Clear Barcode</string>
     <string name="tube_barcode">Tube Barcode</string>
+    <string name="slide">Slide</string>
     <string name="slide_frame">Slide</string>
     <string name="slide_scanned">Scanned</string>
     <string name="slide_wrong">Wrong</string>
@@ -258,7 +259,9 @@
     <string name="test">Test</string>
     <string name="z_move_speed">Z Move Speed</string>
     <string name="release_slide_height">Release Slide Height</string>
+    <string name="tube">Tube</string>
     <string name="tube_frame">Tube Rack</string>
+    <string name="scan_finish">Scan Finish</string>
 
     <string name="prompt">Prompt</string>
     <!--问题-->
@@ -308,7 +311,7 @@
     <string name="info_input_barcode_manually">Input QR code Manually</string>
     <string name="info_input_barcode_manually_1">Slide</string>
     <string name="info_input_barcode_manually_2">Scan Failed,Please Input QR code Manually</string>
-    <string name="info_empty_value_indicates_slide_not_exist">Input an empty value indicates that the slide does not exist</string>
+    <string name="info_empty_value_indicates_not_exist">Input an empty value indicates that does not exist</string>
     <string name="info_click_red_slide_and_correct_qr_code">Please click all the red slides and correct QR Code, and then Run continue</string>
     <string name="info_pls_select_tipbox_start_pos">Please Select TipBox Start Position</string>
     <string name="info_pls_select_tip_count_enough">Please Select Tip Count Enough</string>
@@ -334,4 +337,5 @@
     <string name="info_program_completed">Program completed</string>
     <string name="info_test_collect_rack">Do you want to test the collection rack? (Collect the first slide)</string>
     <string name="info_tube_not_scanned_cannot_edit">This tube has not been scanned, cannot edit manually</string>
+    <string name="info_no_tube_scanned">No tube has been scanned yet</string>
 </resources>

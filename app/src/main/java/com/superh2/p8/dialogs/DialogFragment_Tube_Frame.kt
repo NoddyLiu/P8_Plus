@@ -13,6 +13,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.widget.FrameLayout
 import android.widget.GridLayout
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -22,6 +23,7 @@ import com.superh2.library.myEntityCommon.Barcode
 import com.superh2.library.myInterface.RenameListener
 import com.superh2.library.myInterface.TubeFrameConfirmListener
 import com.superh2.library.myView.CircleView
+import com.superh2.library.utils.ViewUtils
 import com.superh2.p8.R
 
 /**
@@ -60,7 +62,7 @@ class DialogFragment_Tube_Frame : DialogFragment()
         val title = TextView(context)
         title.text = this.mTitle
         title.height = 50
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 35f)
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
         title.setTextColor(Color.BLACK)
         title.gravity = Gravity.CENTER
         builder.setCustomTitle(title)
@@ -84,8 +86,8 @@ class DialogFragment_Tube_Frame : DialogFragment()
             item.setPadding(2, 2, 2, 2)
 
             val circle = CircleView(mContext)
-            circle.radius = 22f
-            circle.textSize = 18f
+            circle.radius = 24f
+            circle.textSize = 19f
             circle.text = (i + 1).toString()
             circle.isFill = mScannedTubeList.any { it.posIndex == i && !it.barcode.isNullOrEmpty() }
             item.addView(circle)
@@ -95,6 +97,8 @@ class DialogFragment_Tube_Frame : DialogFragment()
             tvBarcode.gravity = Gravity.CENTER
             tvBarcode.setSingleLine(true)
             tvBarcode.ellipsize = TextUtils.TruncateAt.END
+            // 条码文字宽度超出部分截断，避免与相邻列粘连
+            tvBarcode.layoutParams = LinearLayout.LayoutParams(50, LinearLayout.LayoutParams.WRAP_CONTENT)
             tvBarcode.text = mScannedTubeList.find { it.posIndex == i }?.barcode ?: ""
             item.addView(tvBarcode)
 
@@ -128,8 +132,8 @@ class DialogFragment_Tube_Frame : DialogFragment()
                 true
             }
 
-            val row = i / 8
-            val col = i % 8
+            val row = i % 8
+            val col = i / 8
             val layoutParams = GridLayout.LayoutParams(GridLayout.spec(row, GridLayout.CENTER), GridLayout.spec(col, GridLayout.CENTER))
             gridLayout_tube.addView(item, layoutParams)
         }
@@ -153,6 +157,10 @@ class DialogFragment_Tube_Frame : DialogFragment()
         super.onResume()
 
         isShow = true
+
+        // 禁止主界面控件点击：避免用户在确认框还开着时去点"重新扫描试管二维码"等按钮
+        val view = requireActivity().window.decorView as FrameLayout
+        ViewUtils.setSubControlsClickable(view, false)
     }
 
     override fun onDestroy()
@@ -160,6 +168,10 @@ class DialogFragment_Tube_Frame : DialogFragment()
         super.onDestroy()
 
         isShow = false
+
+        // 恢复主界面控件点击
+        val view = requireActivity().window.decorView as FrameLayout
+        ViewUtils.setSubControlsClickable(view, true)
     }
 
     /**

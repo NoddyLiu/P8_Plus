@@ -23,6 +23,10 @@ class DialogFragment_Info_Prompt : DialogFragment()
     private var mTitle: String? = null
     private var mContent: String? = null
     private var mBtnStr: String? = null // 确定按钮文本
+
+    private var mCancelBtnStr: String? = null          // 第二个按钮文本（如"扫码完成"），null表示不显示
+    private var mCancelListener: (() -> Unit)? = null   // 第二个按钮点击回调
+
     private var mInfoPromptListener: InfoPromptListener? = null
     // 弹出框距离中心偏移
     private var mMarginCenterX = 0
@@ -52,6 +56,15 @@ class DialogFragment_Info_Prompt : DialogFragment()
         else builder.setIcon(android.R.drawable.ic_dialog_info).setTitle(this.mTitle).setView(v).setCancelable(false).setPositiveButton(this.mBtnStr) { _, _ ->
             dismissDialog()
             mInfoPromptListener!!.clicked()
+        }
+
+        // 第二个按钮（如"扫码完成"），未指定则不显示
+        if (!mCancelBtnStr.isNullOrEmpty())
+        {
+            builder.setNegativeButton(mCancelBtnStr) { _, _ ->
+                dismissDialog()
+                mCancelListener?.invoke()
+            }
         }
 
         val alertDialog = builder.create()
@@ -123,8 +136,10 @@ class DialogFragment_Info_Prompt : DialogFragment()
      * @param marginCenterX x距离中心偏移
      * @param marginCenterY y距离中心偏移
      * @param infoPromptListener 信息提示监听接口
+     * @param cancelBtnStr 第二个按钮文本，为null则不显示
+     * @param onCancel 第二个按钮点击回调
      */
-    fun setDialogContent(title: String?, content: String, btnStr: String?, marginCenterX: Int, marginCenterY: Int, infoPromptListener: InfoPromptListener): DialogFragment_Info_Prompt
+    fun setDialogContent(title: String?, content: String, btnStr: String?, marginCenterX: Int, marginCenterY: Int, infoPromptListener: InfoPromptListener, cancelBtnStr: String? = null, onCancel: (() -> Unit)? = null): DialogFragment_Info_Prompt
     {
         this.mTitle = title
         this.mContent = content
@@ -132,6 +147,8 @@ class DialogFragment_Info_Prompt : DialogFragment()
         this.mMarginCenterX = marginCenterX
         this.mMarginCenterY = marginCenterY
         this.mInfoPromptListener = infoPromptListener
+        this.mCancelBtnStr = cancelBtnStr
+        this.mCancelListener = onCancel
 
         return this
     }

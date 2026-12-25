@@ -8,6 +8,7 @@ import com.superh2.library.utils.DataHelper
 import com.superh2.library.utils.LogHelper
 import com.superh2.p8.MainActivity.Companion.mContext
 import com.superh2.p8.R
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.sync.Mutex
@@ -42,6 +43,10 @@ class SerialClientAdp
 
     // 互斥锁：确保同一时刻只有一条指令在总线上收发，杜绝多线程并发导致的报文污染
     private val mutex = Mutex()
+
+    // 收到结束符后，等待后续帧的静默时间（毫秒）
+    // 设备会先回显指令帧、再发应答帧，两帧可能分两批到达，需要留出这段时间
+    private val settleMs = 50L
 
     /**
      * 打开串口
@@ -97,86 +102,317 @@ class SerialClientAdp
      * @param timeoutMs 超时时间，默认 2000 毫秒
      * @return 剥离了帧头、地址、指令符、CRC 和尾部后的纯核心响应数据
      */
+//    suspend fun executeCommand(cmd: String, data: String = "", timeoutMs: Long = 2000L): String
+//    {
+//        return mutex.withLock {
+//            withTimeout(timeoutMs.milliseconds) {
+//                val out = ttySOutputStream ?: throw IOException("串口未打开")
+//                val input = ttySInputStream ?: throw IOException("串口未打开")
+//
+//                // 1. 发送前，清空接收缓冲区中的残余脏数据，防止错位
+//                while (input.available() > 0)
+//                {
+//                    input.read()
+//                }
+//
+//                // 2. 拼接发送帧 (不含CRC和尾符)
+//                val addrStr = address.toHex(2)
+//                val frameWithoutCrc = ">$addrStr$cmd$data"
+//
+//                // 3. 计算 CRC 并转换为 4位 十六进制字符串 (低字节在前)
+//                val crc = calCrc(frameWithoutCrc.toByteArray(Charsets.US_ASCII))
+//                val crcStr = String.format("%02X%02X",(crc ushr 8) and 0xFF, crc and 0xFF)
+//
+//                // 4. 完整指令
+//                val fullFrame = "$frameWithoutCrc$crcStr"
+//
+//                out.write(fullFrame.toByteArray(Charsets.US_ASCII))
+//                out.flush()
+//                Log.v(TAG, "发送报文: ${fullFrame.trim()}")
+//
+//                // 5. 非阻塞式读取响应
+//                val buffer = ByteArrayOutputStream()
+//                var prevByte = -1
+//
+//                // isActive 保证如果 withTimeout 超时，能安全跳出循环
+//                while (isActive)
+//                {
+//                    if (input.available() > 0)
+//                    {
+//                        val currentByte = input.read()
+//                        if (currentByte == -1) throw IOException("串口连接已断开")
+//                        buffer.write(currentByte)
+//                        // 侦测结束符 \r\n (0x0D, 0x0A)
+//                        if (prevByte == 0x0D && currentByte == 0x0A) break
+//                        prevByte = currentByte
+//                    }
+//                    else
+//                    {
+//                        // 缓冲区暂无数据，挂起协程 5 毫秒让出 CPU（这使得线程不会被阻塞卡死）
+//                        delay(5)
+//                    }
+//                }
+//
+//                // 6. 校验响应帧
+//                val response = String(buffer.toByteArray(), Charsets.US_ASCII).trim()
+//                Log.v(TAG, "收到报文: $response")
+//
+//                if (!response.startsWith(">")) throw IOException("非法帧头: $response")
+//                if (response.length < 7) throw IOException("接收帧太短: $response")
+//
+//                // 提取并对比 CRC
+//                val resFrameWithoutCrc = response.substring(0, response.length - 4)
+//                val resCrcStr = response.substring(response.length - 4)
+//                val expectedCrc = calCrc(resFrameWithoutCrc.toByteArray(Charsets.US_ASCII))
+//                val expectedCrcStr = String.format("%02X%02X",(expectedCrc ushr 8) and 0xFF, expectedCrc and 0xFF)
+//
+//                if (!resCrcStr.equals(expectedCrcStr, ignoreCase = true))
+//                {
+//                    throw IOException("CRC 校验失败 - 期望:$expectedCrcStr 实际:$resCrcStr")
+//                }
+//
+//                // 对比地址与命令符
+//                val resAddr = response.substring(1, 3).toInt(16)
+//                if (resAddr != address) throw IOException("地址不匹配")
+//
+//                val resCmd = response.substring(3, 3 + cmd.length)
+//                if (resCmd != cmd) throw IOException("命令不匹配 - 期望:$cmd 实际:$resCmd")
+//
+//                // 成功，返回核心数据部分
+//                response.substring(3 + cmd.length, response.length - 4)
+//            }
+//        }
+//    }
+    /**
+     * 核心收发挂起函数：执行指令，等待响应，处理超时及校验
+     * @param cmd 指令字符
+     * @param data 指令附带的 HEX 数据 (无数据则传空字符串)
+     * @param timeoutMs 超时时间，默认 2000 毫秒
+     * @return 剥离了帧头、地址、指令符、CRC 和尾部后的纯核心响应数据
+     */
     suspend fun executeCommand(cmd: String, data: String = "", timeoutMs: Long = 2000L): String
     {
         return mutex.withLock {
-            withTimeout(timeoutMs.milliseconds) {
-                val out = ttySOutputStream ?: throw IOException("串口未打开")
-                val input = ttySInputStream ?: throw IOException("串口未打开")
-
-                // 1. 发送前，清空接收缓冲区中的残余脏数据，防止错位
-                while (input.available() > 0)
+            try
+            {
+                withTimeout(timeoutMs.milliseconds)
                 {
-                    input.read()
-                }
+                    val out = ttySOutputStream ?: throw IOException("串口未打开")
+                    val input = ttySInputStream ?: throw IOException("串口未打开")
 
-                // 2. 拼接发送帧 (不含CRC和尾符)
-                val addrStr = address.toHex(2)
-                val frameWithoutCrc = ">$addrStr$cmd$data"
-
-                // 3. 计算 CRC 并转换为 4位 十六进制字符串 (低字节在前)
-                val crc = calCrc(frameWithoutCrc.toByteArray(Charsets.US_ASCII))
-                val crcStr = String.format("%02X%02X",(crc ushr 8) and 0xFF, crc and 0xFF)
-
-                // 4. 完整指令
-                val fullFrame = "$frameWithoutCrc$crcStr"
-
-                out.write(fullFrame.toByteArray(Charsets.US_ASCII))
-                out.flush()
-                Log.v(TAG, "发送报文: ${fullFrame.trim()}")
-
-                // 5. 非阻塞式读取响应
-                val buffer = ByteArrayOutputStream()
-                var prevByte = -1
-
-                // isActive 保证如果 withTimeout 超时，能安全跳出循环
-                while (isActive)
-                {
-                    if (input.available() > 0)
+                    // 1. 发送前，清空接收缓冲区中的残余脏数据，防止错位
+                    //    （最多丢弃 256 字节，避免 available() 异常时死循环）
+                    var flushed = 0
+                    while (input.available() > 0 && flushed < 256)
                     {
-                        val currentByte = input.read()
-                        if (currentByte == -1) throw IOException("串口连接已断开")
-                        buffer.write(currentByte)
-                        // 侦测结束符 \r\n (0x0D, 0x0A)
-                        if (prevByte == 0x0D && currentByte == 0x0A) break
-                        prevByte = currentByte
+                        input.read()
+                        flushed++
                     }
-                    else
+
+                    // 2. 拼接发送帧 (不含CRC和尾符)
+                    val addrStr = address.toHex(2)
+                    val frameWithoutCrc = ">$addrStr$cmd$data"
+
+                    // 3. 计算 CRC 并转换为 4位 十六进制字符串
+                    val crc = calCrc(frameWithoutCrc.toByteArray(Charsets.US_ASCII))
+                    val crcStr = String.format("%02X%02X",(crc ushr 8) and 0xFF, crc and 0xFF)
+
+                    // 4. 完整指令
+                    val fullFrame = "$frameWithoutCrc$crcStr"
+
+                    out.write(fullFrame.toByteArray(Charsets.US_ASCII))
+                    out.flush()
+                    Log.v(TAG, "发送报文: ${fullFrame.trim()}")
+
+                    // 5. 读取响应
+                    //    注意：大肯设备会先"回显"收到的指令帧，再发真正的应答帧，
+                    //    两帧可能分两批到达（各带一个 \r\n），
+                    //    所以收到 \r\n 后不能立刻收工，要再等一小段时间看有没有后续帧
+                    val buffer = ByteArrayOutputStream()
+                    var prevByte = -1
+                    var frameEnded = false
+                    var idleWait = 0
+
+                    while (isActive)
                     {
-                        // 缓冲区暂无数据，挂起协程 5 毫秒让出 CPU（这使得线程不会被阻塞卡死）
-                        delay(5)
+                        if (input.available() > 0)
+                        {
+                            val currentByte = input.read()
+                            if (currentByte == -1) throw IOException("串口连接已断开")
+                            buffer.write(currentByte)
+                            // 侦测结束符 \r\n (0x0D, 0x0A)
+                            if (prevByte == 0x0D && currentByte == 0x0A) frameEnded = true
+                            prevByte = currentByte
+                            idleWait = 0
+
+                            // 已经拿到"与指令帧不同"的合法应答帧 → 不用再等
+                            if (hasResponseFrame(buffer, cmd, fullFrame)) break
+                        }
+                        else
+                        {
+                            if (frameEnded)
+                            {
+                                // 收到过结束符后，再等 settleMs，看设备是否还有回显帧/应答帧陆续发来
+                                idleWait += 5
+                                if (idleWait >= settleMs) break
+                            }
+                            else if (isFrameComplete(buffer))
+                            {
+                                // 没有结束符时，用"帧结构 + CRC 自洽"判断帧是否已完整
+                                idleWait += 5
+                                if (idleWait >= settleMs) break
+                            }
+                            // 缓冲区暂无数据，挂起协程 5 毫秒让出 CPU
+                            delay(5)
+                        }
                     }
+
+                    // 6. 校验响应帧
+                    val raw = String(buffer.toByteArray(), Charsets.US_ASCII).trim()
+                    Log.v(TAG, "收到报文: $raw")
+
+                    // 缓冲区里可能有：回显帧、上一条指令的残留帧、重复帧
+                    // 按 '>' 拆成多帧逐帧校验，优先取带数据区的应答帧
+                    val response = pickResponse(raw, cmd, fullFrame) ?: throw IOException("未找到有效响应帧: $raw")
+
+                    // 7. 返回核心数据部分（无数据帧返回空串，避免下标越界）
+                    val dataStart = 3 + cmd.length
+                    val dataEnd = response.length - 4
+                    if (dataEnd <= dataStart) "" else response.substring(dataStart, dataEnd)
                 }
-
-                // 6. 校验响应帧
-                val response = String(buffer.toByteArray(), Charsets.US_ASCII).trim()
-                Log.v(TAG, "收到报文: $response")
-
-                if (!response.startsWith(">")) throw IOException("非法帧头: $response")
-                if (response.length < 7) throw IOException("接收帧太短: $response")
-
-                // 提取并对比 CRC
-                val resFrameWithoutCrc = response.substring(0, response.length - 4)
-                val resCrcStr = response.substring(response.length - 4)
-                val expectedCrc = calCrc(resFrameWithoutCrc.toByteArray(Charsets.US_ASCII))
-                val expectedCrcStr = String.format("%02X%02X",(expectedCrc ushr 8) and 0xFF, expectedCrc and 0xFF)
-
-                if (!resCrcStr.equals(expectedCrcStr, ignoreCase = true))
-                {
-                    throw IOException("CRC 校验失败 - 期望:$expectedCrcStr 实际:$resCrcStr")
-                }
-
-                // 对比地址与命令符
-                val resAddr = response.substring(1, 3).toInt(16)
-                if (resAddr != address) throw IOException("地址不匹配")
-
-                val resCmd = response.substring(3, 3 + cmd.length)
-                if (resCmd != cmd) throw IOException("命令不匹配 - 期望:$cmd 实际:$resCmd")
-
-                // 成功，返回核心数据部分
-                response.substring(3 + cmd.length, response.length - 4)
+            }
+            catch (e: TimeoutCancellationException)
+            {
+                // 超时：把协程超时异常转成普通 IOException，避免整个 App 崩掉
+                throw IOException("ADP 指令[$cmd]响应超时(${timeoutMs}ms)", e)
             }
         }
+    }
+
+    /**
+     * 从收到的数据里挑出与当前指令匹配的有效响应帧
+     * 缓冲区里可能混入：上一条指令的残留帧、设备回显帧、重复帧
+     * 按 '>' 拆帧（协议里只有帧头会出现 '>'，数据部分是十六进制字符），
+     * 逐帧做长度/CRC/地址/命令校验，优先取带数据的那一帧
+     *
+     * @param raw 收到的原始数据
+     * @param cmd 当前指令
+     * @return 有效响应帧，无则返回 null
+     */
+//    private fun pickResponse(raw: String, cmd: String): String?
+//    {
+//        var matched: String? = null
+//        var matchedWithData: String? = null
+//
+//        for (part in raw.split('>'))
+//        {
+//            if (part.isEmpty()) continue
+//            val frame = ">" + part.trim()
+//            if (!isValidFrame(frame, cmd)) continue
+//
+//            matched = frame
+//            // 优先取带数据区的帧（回显帧没有数据）
+//            if (frame.length > 3 + cmd.length + 4) matchedWithData = frame
+//        }
+//
+//        return matchedWithData ?: matched
+//    }
+    /**
+     * 从收到的数据里挑出与当前指令匹配的有效响应帧
+     * 缓冲区里可能混入：设备回显帧、上一条指令的残留帧、重复帧
+     * 按 '>' 拆帧（协议里只有帧头会出现 '>'，数据部分是十六进制字符），
+     * 逐帧做长度/CRC/地址/命令校验，取值优先级：
+     *   1) 带数据区的帧（真正的应答帧，回显帧没有数据区）
+     *   2) 与指令帧不同的帧
+     *   3) 任意合法帧
+     *
+     * @param raw 收到的原始数据
+     * @param cmd 当前指令
+     * @param sentFrame 本次发出的指令帧（用于识别回显帧）
+     * @return 有效响应帧，无则返回 null
+     */
+    private fun pickResponse(raw: String, cmd: String, sentFrame: String): String?
+    {
+        var matched: String? = null
+        var matchedWithData: String? = null
+        var matchedNotEcho: String? = null
+
+        for (part in raw.split('>'))
+        {
+            if (part.isEmpty()) continue
+            val frame = ">" + part.trim()
+            if (!isValidFrame(frame, cmd)) continue
+
+            matched = frame
+            // 带数据区的才是真正的应答帧
+            if (frame.length > 3 + cmd.length + 4) matchedWithData = frame
+            // 与指令帧不同的（排除回显帧）
+            if (frame != sentFrame) matchedNotEcho = frame
+        }
+
+        return matchedWithData ?: matchedNotEcho ?: matched
+    }
+
+    /**
+     * 缓冲区里是否已经有"与指令帧不同"的合法应答帧
+     * 设备会先回显收到的指令帧，真正的应答帧内容与指令帧不同，据此判断应答是否已到
+     */
+    private fun hasResponseFrame(buffer: ByteArrayOutputStream, cmd: String, sentFrame: String): Boolean
+    {
+        val raw = String(buffer.toByteArray(), Charsets.US_ASCII).trim()
+        for (part in raw.split('>'))
+        {
+            if (part.isEmpty()) continue
+            val frame = ">" + part.trim()
+            if (frame == sentFrame) continue
+            if (isValidFrame(frame, cmd)) return true
+        }
+        return false
+    }
+
+    /**
+     * 校验一帧是否合法，并且与当前指令匹配
+     */
+    private fun isValidFrame(frame: String, cmd: String): Boolean
+    {
+        if (!frame.startsWith(">")) return false
+        // '>' + 地址(2) + 指令(1) + 数据(0~N) + CRC(4)
+        if (frame.length < 3 + cmd.length + 4) return false
+
+        // CRC
+        val body = frame.substring(0, frame.length - 4)
+        val crcStr = frame.substring(frame.length - 4)
+        val crc = calCrc(body.toByteArray(Charsets.US_ASCII))
+        val expectedCrcStr = String.format("%02X%02X",(crc ushr 8) and 0xFF, crc and 0xFF)
+        if (!crcStr.equals(expectedCrcStr, ignoreCase = true)) return false
+
+        // 地址
+        val resAddr = frame.substring(1, 3).toIntOrNull(16) ?: return false
+        if (resAddr != address) return false
+
+        // 命令
+        if (frame.substring(3, 3 + cmd.length) != cmd) return false
+
+        return true
+    }
+
+    /**
+     * 结构判帧：缓冲区中的数据是否已经构成一帧完整报文
+     * 判据：以 '>' 开头、长度足够、且末 4 位 CRC 与前面内容自洽
+     * 用途：设备回帧没有 \r\n 结束符时，替代结束符作为“读取完成”的判据
+     */
+    private fun isFrameComplete(buffer: ByteArrayOutputStream): Boolean
+    {
+        val bytes = buffer.toByteArray()
+        if (bytes.size < 7) return false
+        if (bytes[0] != '>'.code.toByte()) return false
+
+        val s = String(bytes, Charsets.US_ASCII)
+        val body = s.substring(0, s.length - 4)
+        val crcStr = s.substring(s.length - 4)
+        val crc = calCrc(body.toByteArray(Charsets.US_ASCII))
+        val expectedCrcStr = String.format("%02X%02X",(crc ushr 8) and 0xFF, crc and 0xFF)
+        return crcStr.equals(expectedCrcStr, ignoreCase = true)
     }
 
     /** 标准 CRC16_MODBUS 算法 */
@@ -209,10 +445,29 @@ class SerialClientAdp
         return String.format("%0${len}X", masked)
     }
 
-    private fun String.parseHexInt8(): Int = this.toInt(16)
-    private fun String.parseHexInt16(): Int = this.toInt(16)
-    private fun String.parseHexInt16Signed(): Int = this.toInt(16).toShort().toInt()
-    private fun String.parseHexInt32(): Long = this.toLong(16)
+    private fun String.parseHexInt8(): Int
+    {
+        if (isBlank()) throw IOException("ADP 响应数据为空")
+        return toInt(16)
+    }
+
+    private fun String.parseHexInt16(): Int
+    {
+        if (isBlank()) throw IOException("ADP 响应数据为空")
+        return toInt(16)
+    }
+
+    private fun String.parseHexInt16Signed(): Int
+    {
+        if (isBlank()) throw IOException("ADP 响应数据为空")
+        return toInt(16).toShort().toInt()
+    }
+
+    private fun String.parseHexInt32(): Long
+    {
+        if (isBlank()) throw IOException("ADP 响应数据为空")
+        return toLong(16)
+    }
 
 
     // ==========================================
@@ -262,7 +517,7 @@ class SerialClientAdp
     }
 
     // 8. F 吸吐混匀指令 (返回 01可执行 02不可执行)
-    suspend fun mixLiquid(volumeUl: Int, count: Int): Int = executeCommand("F", "${volumeUl.toHex(4)}${count.toHex(4)}").parseHexInt8()
+    suspend fun mixLiquid(volumeUl: Int, count: Int): Int = executeCommand("F", "${volumeUl.toHex(4)}${count.toHex(4)}", 10000L).parseHexInt8()
 
     // 9. f 查询吸吐混匀剩余次数
     suspend fun queryRemainingMixCount(): Int = executeCommand("f").parseHexInt16()
@@ -270,7 +525,7 @@ class SerialClientAdp
     // 10. G 空气泵初始化
     suspend fun initializePump()
     {
-        executeCommand("G")
+        executeCommand("G", timeoutMs = 5000L)
     }
 
     // 11. g 询问复位回原点状态 (00回零中 01成功 02失败 03未回零)
@@ -347,7 +602,7 @@ class SerialClientAdp
     suspend fun detectLevel(mode: Int): Int = executeCommand("N", mode.toHex(2)).parseHexInt8()
 
     // 22. n 吸液动作指令
-    suspend fun aspirate(volumeUl: Int): Int = executeCommand("n", volumeUl.toHex(4)).parseHexInt8()
+    suspend fun aspirate(volumeUl: Int): Int = executeCommand("n", volumeUl.toHex(4), 10000L).parseHexInt8()
 
     // 23. O 设置配方类 (大写)
     suspend fun setRecipe(recipe: Int, seq: Int)
@@ -366,7 +621,7 @@ class SerialClientAdp
     suspend fun secondAspirateBackAir(): Int = executeCommand("P").parseHexInt8()
 
     // 26. p 吐液动作
-    suspend fun dispense(volumeUl: Int): Int = executeCommand("p", volumeUl.toHex(4)).parseHexInt8()
+    suspend fun dispense(volumeUl: Int): Int = executeCommand("p", volumeUl.toHex(4), 10000L).parseHexInt8()
 
     // 27. Q 退TIP动作
     suspend fun releaseTip()
